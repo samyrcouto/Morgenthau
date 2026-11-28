@@ -60,9 +60,9 @@ async function iniciar() {
   const painel = new Painel(api, mundo, () => relogio.ms);
   const u = cena.superficie.uniforms;
 
-  // nuvens só nos modos Físico e Político: nos mapas temáticos elas escondem o dado
+  // nuvens só no modo Físico: nos mapas político e temáticos elas escondem a informação
   const aplicarNuvens = () => {
-    const on = hud.opcoes.nuvens && hud.modo <= 1;
+    const on = hud.opcoes.nuvens && hud.modo === 0;
     u.uNuvensOn.value = on ? 1 : 0; cena.malhaNuvens.visible = on;
   };
   hud.aoMudarModo = (m) => { u.uModo.value = m; aplicarNuvens(); };

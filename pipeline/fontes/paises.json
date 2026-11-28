@@ -5,31 +5,35 @@
       "org": "Banco Mundial",
       "url": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators",
       "licenca": "CC BY 4.0 (alguns indicadores de terceiros, como SIPRI e IISS, têm termos próprios)",
+      "descricao": "Indicadores harmonizados que o Banco Mundial compila a partir dos sistemas estatísticos nacionais (institutos de estatística, bancos centrais, ministérios) e de agências internacionais especializadas (ONU, FMI, OIT, FAO, SIPRI...).",
       "citacao": "World Bank (2026). World Development Indicators. API v2 (api.worldbank.org), valor mais recente disponível por país (mrnev=1).",
       "acesso": "2026-11-28"
     },
     "bm_paises": {
-      "nome": "Metadados de países e classificação por renda",
+      "nome": "Classificação de países do Banco Mundial (região e nível de renda)",
       "org": "Banco Mundial",
       "url": "https://api.worldbank.org/v2/country?format=json&per_page=400",
       "licenca": "CC BY 4.0",
-      "citacao": "World Bank (2026). Country metadata and income classification, API v2.",
+      "descricao": "Região e grupo de renda (RNB per capita, método Atlas) de cada economia; nomes traduzidos por tabela fixa.",
+      "citacao": "World Bank (2026). Country and lending groups, API v2.",
       "acesso": "2026-11-28"
     },
     "pnud_idh": {
       "nome": "Human Development Report 2025: índices compostos, série histórica completa",
-      "org": "PNUD (UNDP Human Development Report Office)",
+      "org": "PNUD (Escritório do Relatório de Desenvolvimento Humano)",
       "url": "https://hdr.undp.org/sites/default/files/2025_HDR/HDR25_Composite_indices_complete_time_series.csv",
       "licenca": "CC BY 3.0 IGO",
+      "descricao": "IDH calculado pelo PNUD a partir de dados nacionais harmonizados pela Divisão de População da ONU, UNESCO, Banco Mundial e FMI.",
       "citacao": "UNDP (2025). Human Development Report 2025. Composite indices time series 1990–2023.",
       "acesso": "2026-11-28"
     },
-    "cia_factbook": {
-      "nome": "The World Factbook (espelho factbook.json)",
-      "org": "CIA (EUA)",
-      "url": "https://github.com/factbook/factbook.json/tree/144d6977b2b01ac1cbd220de754c0a005616760b",
-      "licenca": "Domínio público (governo dos EUA)",
-      "citacao": "Central Intelligence Agency. The World Factbook, dados de 2026-01-22 (última edição antes do encerramento em fevereiro de 2026), via github.com/factbook/factbook.json commit 144d6977b2b0.",
+    "wikidata": {
+      "nome": "Wikidata",
+      "org": "Wikimedia Foundation",
+      "url": "https://www.wikidata.org/",
+      "licenca": "CC0 1.0 (domínio público)",
+      "descricao": "Declarações vigentes (sem data de fim, melhor posto) de capital, forma de governo, idiomas oficiais, chefes de Estado e de governo, moeda, fundação e população, consultadas em lote por SPARQL. Cada valor traz a referência citada na declaração (ref, org) e oficial=true quando ela é de um órgão do próprio país. Referências ao CIA World Factbook são descartadas.",
+      "citacao": "Wikidata, query.wikidata.org/sparql (rótulos pt-br → pt → mul → en).",
       "acesso": "2026-11-28"
     }
   },
@@ -39,17 +43,18 @@
         "wdi",
         "bm_paises",
         "pnud_idh",
-        "cia_factbook",
+        "wikidata",
         "naturalearth"
       ],
-      "processo": "chave ADM0_A3 do Natural Earth; Banco Mundial casado por ISO_A3_EH (XKX→KOS; Ilhas do Canal sem par); WDI valor mais recente (mrnev=1) com o ano; IDH = último ano não vazio da série do PNUD; Factbook casado por NAME_CIAWF/FIPS_10 + exceções, texto sem HTML e sem tradução"
+      "processo": "chave ADM0_A3 do Natural Earth; Banco Mundial casado por ISO_A3_EH (XKX→KOS; Ilhas do Canal sem par); WDI valor mais recente (mrnev=1) com o ano; IDH = último ano não vazio da série do PNUD; textos do Wikidata pelo WIKIDATAID do NE (PSX→Q219060) com referência e marca de oficialidade; POP_OFICIAL = P1082 mais recente citando o órgão de estatística do país; região e renda traduzidas por tabela; textos sem rótulo em português ficam com idioma=en"
     },
     "dados/indicadores.json": {
       "fontes": [
         "wdi",
-        "pnud_idh"
+        "pnud_idh",
+        "wikidata"
       ],
-      "processo": "nome e unidade em português escritos à mão; nome_en e origem vêm dos metadados da API"
+      "processo": "nome, unidade e origem em português escritos à mão; nome_en vem dos metadados da API"
     }
   }
 }

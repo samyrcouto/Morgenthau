@@ -48,26 +48,47 @@ Coordenadas `[lon, lat]` com 4 casas decimais (~11 m). JSON compacto (sem espaç
 - `vetores/lagos.json`: `{"poligonos": [{"n": nome, "r": scalerank, "c": [anel externo, buracos...]}]}`.
 - `vetores/cidades.json`: `{"cidades": [{"n": nome, "pais": adm0_a3, "pop": pop_max, "cap": 0|1|2, "lon", "lat", "r": scalerank}]}`.
   `cap`: 1 = capital nacional, 2 = capital de província/estado. Populated places 10m.
-- `vetores/regioes.json`: `{"rotulos": [{"n": nome, "tipo": featurecla, "lon", "lat", "r": scalerank}]}`.
+- `vetores/regioes.json`: `{"rotulos": [{"n": nome, "tipo": tipo em português, "tipo_en": featurecla, "lon", "lat", "r": scalerank}]}`.
   Cordilheiras, desertos, planaltos (geography_regions_points/polys) e mares e oceanos (geography_marine_polys) viram pontos de rótulo.
+  `tipo` vem traduzido ("Cordilheira", "Mar", "Ilha"...); o `featurecla` original fica em `tipo_en` para filtros.
 - `territorio/provincias.json`: lista indexada (índice = id no raster; o índice 0 é `null`):
-  `{"id": adm1_code, "n": nome, "pais": adm0_a3, "tipo": type_en, "iso": iso_3166_2, "area_km2", "rotulo": [lon,lat], "bbox": [w,s,e,n]}`.
-  Partes de países sem admin-1 viram uma província com o nome do país.
-- `territorio/paises.json`: `{adm0_a3: {"n": nome em português, "n_en", "iso2", "iso3", "soberano", "tipo", "cor": mapcolor9, "rotulo": [lon,lat], "bbox", "area_km2", "provincias": [índices]}}`.
-- `territorio/fronteiras.json`: fronteiras terrestres entre países (`{"linhas": [...]}`, arcos compartilhados) e
-  `"disputadas"` (Natural Earth breakaway/disputed areas: `[{"n", "c": polígono}]`).
+  `{"id", "n": nome, "pais": adm0_a3, "tipo": em português, "tipo_en", "iso": iso_3166_2, "area_km2", "rotulo": [lon,lat], "bbox": [w,s,e,n], "partes": [adm1_code...]}`.
+  Uma província do jogo equivale a um estado ou região e é formada por uma ou mais feições admin-1 do Natural Earth (`partes`):
+  admin-1 abaixo do nível de estado são dissolvidas (FRA em regiões, ITA em regiões, GBR em regiões e nações...),
+  territórios minúsculos viram uma província só e cidades são fundidas à província vizinha. Regras e lista completa em `docs/TERRITORIO.md`.
+  `id` é o `adm1_code` quando a província tem uma feição (ou absorveu cidades); `"<ADM0_A3>-<nome>"` quando é um agrupamento
+  (ex.: `FRA-ile-de-france`); `"<ADM0_A3>-pais"` quando o país inteiro é uma província.
+  `bbox` com oeste > leste quando a feição cruza o antimeridiano (RFC 7946).
+- `territorio/paises.json`: `{adm0_a3: {"n": nome em português, "n_en", "iso2", "iso3", "soberano": adm0_a3, "tipo": em português, "tipo_en", "cor": mapcolor9, "rotulo": [lon,lat], "bbox", "area_km2", "provincias": [índices]}}`.
+  `soberano` é o ADM0_A3 da parte principal da soberania (GRL → DNK). A Palestina (`PSX`) é soberana por decisão do projeto.
+- `territorio/fronteiras.json`: fronteiras terrestres entre países e áreas disputadas:
+  `{"linhas": [[[lon,lat],...], ...], "paises": [[adm0_a3, adm0_a3], ...], "disputadas": [{"n", "nota", "c": polígono}]}`.
+  `linhas` são os arcos compartilhados entre países vizinhos; `paises[i]` é o par do arco `linhas[i]`.
+  `disputadas` vem do Natural Earth (disputed areas), um item por polígono, com a nota de administração e reivindicação em português.
 
 ## Dados dos países (`dados/`)
 
-- `dados/paises_dados.json`: `{adm0_a3: {"campos": {codigo: {"v": valor, "ano": "2023", "f": id_fonte}}, "texto": {codigo: {"v": "texto", "f": id_fonte}}}}`.
+- `dados/paises_dados.json`: `{adm0_a3: {"campos": {codigo: Campo}, "texto": {codigo: Texto}}}`.
+  - `Campo` = `{"v": número, "ano": "2023", "f": id_fonte}` e `Texto` = `{"v": "texto", "f": id_fonte}`, com campos opcionais:
+    - `"ref"`: URL da referência citada para o valor (página do órgão, ou o item da obra citada no Wikidata);
+    - `"org"`: nome do órgão ou da obra citada;
+    - `"oficial"`: `true` quando a referência é de um órgão do próprio país (domínio de governo, instituto nacional de estatística,
+      parlamento, constituição; lista explícita em `pipeline/paises.py`), `false` quando não é ou não há referência;
+    - `"idioma": "en"`: o texto ficou no original em inglês por falta de rótulo em português. Sem essa marca, o texto está em português.
   - Números do Banco Mundial (WDI), em unidades originais: `SP.POP.TOTL`, `NY.GDP.MKTP.CD`, `NY.GDP.PCAP.CD`, `NY.GDP.MKTP.KD.ZG`,
     `FP.CPI.TOTL.ZG`, `SL.UEM.TOTL.ZS`, `MS.MIL.XPND.GD.ZS`, `MS.MIL.XPND.CD`, `MS.MIL.TOTL.P1`, `SP.DYN.LE00.IN`, `SP.DYN.TFRT.IN`,
     `SP.URB.TOTL.IN.ZS`, `EN.POP.DNST`, `AG.SRF.TOTL.K2`, `AG.LND.FRST.ZS`, `AG.LND.ARBL.ZS`, `EG.ELC.ACCS.ZS`, `EG.ELC.RNEW.ZS`,
-    `IT.NET.USER.ZS`, `NE.EXP.GNFS.ZS`, `NE.IMP.GNFS.ZS`, `SI.POV.GINI`, `EN.GHG.CO2.PC.CE.AR5` (CO2 per capita; use o código vigente).
-    Valor mais recente disponível (`mrnev=1`) com o ano.
+    `IT.NET.USER.ZS`, `NE.EXP.GNFS.ZS`, `NE.IMP.GNFS.ZS`, `SI.POV.GINI`, `EN.GHG.CO2.PC.CE.AR5` (CO2 per capita).
+    Valor mais recente disponível (`mrnev=1`) com o ano. São indicadores harmonizados, compilados a partir dos sistemas estatísticos nacionais.
   - IDH (`HDI`) do PNUD (Human Development Report, série histórica).
-  - Texto: capital, região e nível de renda (Banco Mundial); tipo de governo, idiomas, chefe de Estado e independência (CIA World Factbook).
-- `dados/indicadores.json`: `{codigo: {"nome": em português, "unidade": "US$", "fonte": id}}`.
+  - `POP_OFICIAL`: população publicada pelo instituto nacional de estatística ou censo do próprio país (Wikidata P1082 mais recente com
+    data, cuja referência é esse órgão), com `ano`, `ref` e `oficial: true`. Só existe quando há essa referência.
+  - Texto do Wikidata (fonte `wikidata`, CC0), valores vigentes com rótulos pt-br → pt → mul → en (este marcado com `idioma`):
+    `capital` (P36), `governo` (forma de governo, P122), `idiomas` (oficiais, P37), `chefe_estado` (P35), `chefe_governo` (P6),
+    `moeda` (P38), `fundacao` (fundação ou independência, P571, data por extenso). Vários valores vêm separados por vírgula.
+  - Texto do Banco Mundial (fonte `bm_paises`): `regiao` e `renda` (classificação de renda), traduzidos por tabela fixa.
+- `dados/indicadores.json`: `{codigo: {"nome": em português, "unidade": "US$" | null, "fonte": id, "origem"?: de onde o dado vem, "nome_en"?: nome original}}`.
+  Inclui os códigos numéricos e os de texto.
 
 ## `fontes.json`
 

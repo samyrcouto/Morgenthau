@@ -52,6 +52,9 @@ from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, P
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, polylabel, unary_union
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I não põe a pasta do script no sys.path
+import regras_territorio as R  # noqa: E402
+
 RAIZ = Path(__file__).resolve().parent.parent
 CACHE = RAIZ / ".cache" / "pipeline" / "natural_earth"
 SAIDA_PADRAO = RAIZ / "public" / "assets"
@@ -98,6 +101,9 @@ TROCAS_PT_BR = {
     "Banguecoque": "Bangkok", "Nova Iorque": "Nova York", "Caraíbas": "Caribe", "Canadiano": "Canadense",
     "Andamão": "Andaman", "Himalaias": "Himalaia", "Antárctico": "Antártico", "Antárctida": "Antártica",
     "Antártida": "Antártica", "Ucraína": "Ucrânia", "Saxónia": "Saxônia", "Colónia": "Colônia",
+    "Boémia": "Boêmia", "Chechénia": "Chechênia", "Autónoma": "Autônoma", "Autónomo": "Autônomo",
+    "Jónicas": "Jônicas", "Sujuão": "Sichuan", "Ispaão": "Isfahan", "Iucatão": "Iucatã", "Assuão": "Assuã",
+    "Moçandão": "Musandam", "Arracão": "Rakhine", "Achém": "Aceh",
 }
 # Correções de país por ADM0_A3 (depois das trocas por palavra). Inclui erros da fonte.
 PAISES_PT_BR = {
@@ -130,8 +136,6 @@ REGIOES_PT_BR = {
 }
 # Códigos de país das cidades que não existem no admin-0 (populated places usa outra chave).
 CIDADES_PAIS = {"SSD": "SDS", "SJM": "NOR", "TKL": "NZL"}
-# Províncias cujo name_pt da fonte está truncado ou errado (por adm1_code).
-PROVINCIAS_PT_BR = {"BRA-599": "Distrito Federal", "DOM-1985": "Distrito Nacional", "ARG-1302": "La Rioja"}
 # name_pt que são só um qualificador solto (pedaço do nome original): usa o name.
 PT_GENERICOS = {"Federal", "Nacional", "Capital", "Metropolitana"}
 
@@ -152,8 +156,8 @@ def nomes_provincias(provs) -> dict[str, str | None]:
     for pv in provs:
         r = pv["rec"]
         npt, nm = r.get("name_pt") or None, r.get("name") or None
-        if pv["id"] in PROVINCIAS_PT_BR:
-            nomes[pv["id"]] = PROVINCIAS_PT_BR[pv["id"]]
+        if pv["id"] in R.PROVINCIAS_NOMES:
+            nomes[pv["id"]] = R.PROVINCIAS_NOMES[pv["id"]]
         elif not npt or npt[0].islower() or npt in PT_GENERICOS or len(contagem[(pv["a3"], npt)]) > 1:
             nomes[pv["id"]] = nm
         else:
@@ -499,13 +503,20 @@ def gerar_cidades(saida: Path, registro: dict, chaves_paises: set[str]):
     }
 
 
+def tipo_rotulo(featurecla: str | None) -> dict:
+    te = (featurecla or "").strip() or None
+    if te and te not in R.TIPOS_ROTULO:
+        log(f"  AVISO tipo de rótulo sem tradução: {te!r}")
+    return {"tipo": R.TIPOS_ROTULO.get(te, te), "tipo_en": te}
+
+
 def gerar_regioes(saida: Path, registro: dict):
     rotulos = []
     zp, _ = baixar("regioes_pontos")
     for rec, g in ler(zp):
         nome = REGIOES_PT_BR.get(rec.get("name")) or pt_br(rec.get("name_pt") or rec.get("name"))
-        rotulos.append({"n": nome, "tipo": rec.get("featurecla"), "lon": round(g.x, CASAS), "lat": round(g.y, CASAS),
-                        "r": rec.get("scalerank")})
+        rotulos.append({"n": nome, **tipo_rotulo(rec.get("featurecla")), "lon": round(g.x, CASAS),
+                        "lat": round(g.y, CASAS), "r": rec.get("scalerank")})
     zp, _ = baixar("regioes_poligonos")
     for rec, g in ler(zp, poligonos=True):
         if g is None:
@@ -514,7 +525,8 @@ def gerar_regioes(saida: Path, registro: dict):
         if (pos := rotulo(g)) is None:
             continue
         lon, lat = pos
-        rotulos.append({"n": nome, "tipo": rec.get("FEATURECLA"), "lon": lon, "lat": lat, "r": rec.get("SCALERANK")})
+        rotulos.append({"n": nome, **tipo_rotulo(rec.get("FEATURECLA")), "lon": lon, "lat": lat,
+                        "r": rec.get("SCALERANK")})
     zp, _ = baixar("marinhos")
     for rec, g in ler(zp, poligonos=True):
         if g is None or not (rec.get("name") or rec.get("name_pt")):
@@ -523,7 +535,8 @@ def gerar_regioes(saida: Path, registro: dict):
         if (pos := rotulo(g)) is None:
             continue
         lon, lat = pos
-        rotulos.append({"n": nome, "tipo": rec.get("featurecla"), "lon": lon, "lat": lat, "r": rec.get("scalerank")})
+        rotulos.append({"n": nome, **tipo_rotulo(rec.get("featurecla")), "lon": lon, "lat": lat,
+                        "r": rec.get("scalerank")})
     rotulos.sort(key=lambda r: (r["r"] if r["r"] is not None else 99))
     log(f"  regiões: {len(rotulos)} rótulos")
     escrever_json(saida / "vetores" / "regioes.json", {"rotulos": rotulos})
@@ -531,7 +544,7 @@ def gerar_regioes(saida: Path, registro: dict):
         "fontes": ["naturalearth"],
         "processo": "ne_10m_geography_regions_points (pontos), ne_10m_geography_regions_polys e "
         "ne_10m_geography_marine_polys (polo de inacessibilidade do maior polígono); nome name_pt (pt-BR por tabela), "
-        "senão name; águas sem nome descartadas",
+        "senão name; tipo traduzido (featurecla original em tipo_en); águas sem nome descartadas",
     }
 
 
@@ -585,49 +598,215 @@ def vizinhos(x: int, y: int, raio: int):
             yield xx, yy
 
 
+def eh_cidade(pv) -> bool:
+    cod = pv["id"]
+    if cod in R.CIDADES_EXCLUIR:
+        return False
+    return cod in R.CIDADES_INCLUIR or (pv["rec"].get("type_en") or "").strip().lower() in R.CIDADE_TIPOS
+
+
+def geom_unidade(u, por_a3):
+    if "_geom" not in u:
+        if u["inteiro"] or not u["membros"]:
+            u["_geom"] = por_a3[u["pais"]]["geom"]
+        elif len(u["membros"]) == 1:
+            u["_geom"] = u["membros"][0]["geom"]
+        else:
+            u["_geom"] = so_poligonos(unary_union([m["geom"] for m in u["membros"] if m["geom"] is not None]))
+    return u["_geom"]
+
+
+def fronteira_comum_km(a, b) -> float:
+    """Comprimento (geodésico) da fronteira compartilhada entre dois polígonos."""
+    ax0, ay0, ax1, ay1 = a.bounds
+    bx0, by0, bx1, by1 = b.bounds
+    caixa = (max(ax0, bx0) - 0.01, max(ay0, by0) - 0.01, min(ax1, bx1) + 0.01, min(ay1, by1) + 0.01)
+    if caixa[0] > caixa[2] or caixa[1] > caixa[3]:
+        return 0.0
+    inter = shapely.clip_by_rect(a.boundary, *caixa).intersection(shapely.clip_by_rect(b.boundary, *caixa))
+    total = 0.0
+    for s in partes(inter):
+        for linha in (s.geoms if isinstance(s, MultiLineString) else [s]):
+            if isinstance(linha, LineString) and not linha.is_empty:
+                total += GEOD.geometry_length(linha)
+    return total / 1000.0
+
+
+def montar_unidades(provs, paises):
+    """Agrupa as feições admin-1 nas províncias do jogo (regras em regras_territorio.py).
+    Devolve (lista de unidades ordenada, relatório para docs/TERRITORIO.md)."""
+    por_a3 = {p["a3"]: p for p in paises}
+    nomes = nomes_provincias(provs)
+    unidades: dict[str, dict] = {}
+    antes = defaultdict(int)
+
+    def unidade(uid, a3, nome, tipo, tipo_en, iso, inteiro=False):
+        if uid not in unidades:
+            unidades[uid] = {"id": uid, "pais": a3, "n": nome, "tipo": tipo, "tipo_en": tipo_en, "iso": iso,
+                             "membros": [], "inteiro": inteiro}
+        return unidades[uid]
+
+    for pv in provs:
+        a3, r = pv["a3"], pv["rec"]
+        antes[a3] += 1
+        pais = por_a3[a3]
+        if a3 in R.UNIFICAR:
+            u = unidade(f"{a3}-pais", a3, pais["nome"], "Província única", "Single province",
+                        nulo99(pais["rec"].get("ISO_A2_EH")), inteiro=True)
+        elif a3 in R.DISSOLVER and (g := R.DISSOLVER[a3][0](r)) is not None:
+            u = unidade(f"{a3}-{g.chave}", a3, g.nome, g.tipo, g.tipo_en, g.iso)
+        else:
+            te = (r.get("type_en") or "").strip() or None
+            u = unidade(pv["id"], a3, nomes[pv["id"]] or pais["nome"], R.TIPOS_PROVINCIA.get(te) if te else None, te,
+                        iso_3166_2(r.get("iso_3166_2")))
+            if te and te not in R.TIPOS_PROVINCIA:
+                log(f"  AVISO tipo sem tradução: {te!r}")
+        u["membros"].append(pv)
+    # Países sem nenhuma feição admin-1: uma província com o país inteiro.
+    for p in paises:
+        if antes[p["a3"]] == 0:
+            unidade(f"{p['a3']}-pais", p["a3"], p["nome"], "Província única", "Single province",
+                    nulo99(p["rec"].get("ISO_A2_EH")), inteiro=True)
+
+    # Cidades → província vizinha do mesmo país com a maior fronteira comum (ou a mais próxima, se não houver).
+    cidades = [u for u in unidades.values()
+               if len(u["membros"]) == 1 and not u["inteiro"] and eh_cidade(u["membros"][0])]
+    ids_cidade = {u["id"] for u in cidades}
+    fusoes = []
+    for c in sorted(cidades, key=lambda u: (u["pais"], u["id"])):
+        gc = geom_unidade(c, por_a3)
+        candidatas = [u for u in unidades.values() if u["pais"] == c["pais"] and u["id"] not in ids_cidade]
+        if not candidatas:
+            log(f"  AVISO cidade {c['id']} sem outra província no país; fica como está")
+            continue
+        perto = [u for u in candidatas if geom_unidade(u, por_a3).envelope.buffer(0.05).intersects(gc)]
+        medidas = sorted(((fronteira_comum_km(gc, geom_unidade(u, por_a3)), u["id"]) for u in perto), reverse=True)
+        if medidas and medidas[0][0] > 0.05:
+            km, alvo_id = medidas[0]
+            criterio = f"maior fronteira comum ({km:.0f} km)"
+        else:
+            dist = sorted((gc.distance(geom_unidade(u, por_a3)), u["id"]) for u in candidatas)
+            alvo_id = dist[0][1]
+            criterio = "sem vizinha no país; a mais próxima"
+        alvo = unidades[alvo_id]
+        alvo["membros"] += c["membros"]
+        alvo.pop("_geom", None)
+        cod = c["membros"][0]["id"]
+        motivo = R.CIDADES_INCLUIR.get(cod) or f"tipo {c['membros'][0]['rec'].get('type_en')}"
+        fusoes.append({"pais": c["pais"], "id": cod, "n": c["n"], "destino": alvo["id"], "destino_n": alvo["n"],
+                       "criterio": criterio, "motivo": motivo})
+        del unidades[c["id"]]
+
+    lista = sorted(unidades.values(), key=lambda u: (u["pais"], u["id"]))
+    depois = defaultdict(int)
+    for u in lista:
+        depois[u["pais"]] += 1
+    relatorio = {"antes": dict(antes), "depois": dict(depois), "fusoes": fusoes}
+    return lista, relatorio
+
+
+def resolver_restos(img, temp_pais, a3_do_indice, unidades_do_pais, inteiro_do_pais, mais_proxima):
+    """Pixels do admin-0 que nenhuma admin-1 cobriu: vão para a província mais próxima do mesmo país
+    (transformada de distância), ou para a província única do país quando ele não tem admin-1."""
+    from scipy import ndimage
+
+    movidos = {}
+    for a3, temp in temp_pais.items():
+        mascara = img == temp
+        n = int(mascara.sum())
+        if n == 0:
+            continue
+        if a3 in inteiro_do_pais:
+            img[mascara] = inteiro_do_pais[a3]
+            continue
+        ys, xs = np.nonzero(mascara)
+        proprias = np.zeros(len(a3_do_indice), dtype=bool)
+        proprias[unidades_do_pais[a3]] = True
+        margem = 16
+        while True:
+            y0, y1 = max(ys.min() - margem, 0), min(ys.max() + margem + 1, ALTURA)
+            x0, x1 = max(xs.min() - margem, 0), min(xs.max() + margem + 1, LARGURA)
+            janela = img[y0:y1, x0:x1]
+            alvo = proprias[janela]
+            if alvo.any() or margem >= 512:
+                break
+            margem *= 2
+        if not alvo.any():
+            # Províncias do país ainda sem pixel perto (ilhotas): decide pela geometria, pixel a pixel.
+            for y, x in zip(ys, xs):
+                img[y, x] = mais_proxima(a3, *centro_pixel(int(x), int(y)))
+            movidos[a3] = n
+            continue
+        _, (iy, ix) = ndimage.distance_transform_edt(~alvo, return_indices=True)
+        m = mascara[y0:y1, x0:x1]
+        janela[m] = janela[iy[m], ix[m]]
+        movidos[a3] = n
+    return movidos
+
+
 def gerar_territorio(saida: Path, registro: dict):
     t0 = time.time()
     paises = carregar_paises()
     provs = carregar_provincias()
-    a3s = [p["a3"] for p in paises]
     por_a3 = {p["a3"]: p for p in paises}
-    n_adm1 = len(provs)
-    log(f"  admin-0: {len(paises)} países; admin-1: {n_adm1} províncias")
-
-    provs_do_pais = defaultdict(list)
-    for i, pv in enumerate(provs, start=1):
-        pv["idx"] = i
-        provs_do_pais[pv["a3"]].append(i)
+    for pv in provs:
         if pv["a3"] not in por_a3:
             raise SystemExit(f"admin-1 {pv['id']} aponta para país inexistente {pv['a3']}")
+    unidades, relatorio = montar_unidades(provs, paises)
+    total = len(unidades)
+    log(f"  admin-0: {len(paises)} países; admin-1: {len(provs)} feições → {total} províncias "
+        f"({len(relatorio['fusoes'])} cidades fundidas) ({time.time() - t0:.1f} s)")
 
-    # Índices provisórios das províncias-resto: n_adm1+1 ... (renumerados depois).
-    resto_prov = {a3: n_adm1 + 1 + k for k, a3 in enumerate(a3s)}
-    a3_do_indice = np.zeros(n_adm1 + len(a3s) + 1, dtype=object)
-    for pv in provs:
-        a3_do_indice[pv["idx"]] = pv["a3"]
-    for a3, i in resto_prov.items():
-        a3_do_indice[i] = a3
+    indice_de = {}
+    unidades_do_pais = defaultdict(list)
+    inteiro_do_pais = {}
+    for i, u in enumerate(unidades, start=1):
+        u["idx"] = i
+        indice_de[u["id"]] = i
+        unidades_do_pais[u["pais"]].append(i)
+        if not u["membros"]:
+            inteiro_do_pais[u["pais"]] = i
+    for u in unidades:  # país unificado: as sobras do admin-0 também são dele
+        if u["inteiro"]:
+            inteiro_do_pais[u["pais"]] = u["idx"]
+    assert total < 60000
+    temp_pais = {p["a3"]: 60000 + k for k, p in enumerate(paises)}
+    a3_do_indice = np.empty(60000 + len(paises), dtype=object)
+    for u in unidades:
+        a3_do_indice[u["idx"]] = u["pais"]
+    for a3, t in temp_pais.items():
+        a3_do_indice[t] = a3
 
-    # 1) Raster: países (resto) e depois admin-1 por cima. Centro do pixel, sem antialias.
+    # 1) Raster: países (provisório) e depois as feições admin-1 com o índice da sua província. Centro do pixel.
     transf = from_origin(-180.0, 90.0, 360.0 / LARGURA, 180.0 / ALTURA)
-    img = rasterize(
-        ((p["geom"], resto_prov[p["a3"]]) for p in paises if p["geom"] is not None),
-        out_shape=(ALTURA, LARGURA), transform=transf, fill=0, all_touched=False, dtype="uint16",
-    )
-    rasterize(((pv["geom"], pv["idx"]) for pv in provs if pv["geom"] is not None),
+    img = rasterize(((p["geom"], temp_pais[p["a3"]]) for p in paises if p["geom"] is not None),
+                    out_shape=(ALTURA, LARGURA), transform=transf, fill=0, all_touched=False, dtype="uint16")
+    rasterize(((m["geom"], u["idx"]) for u in unidades for m in u["membros"] if m["geom"] is not None),
               out=img, transform=transf, all_touched=False)
-    log(f"  rasterizado em {time.time() - t0:.1f} s")
+    def mais_proxima(a3, lon, lat):
+        pt = Point(lon, lat)
+        return min(unidades_do_pais[a3], key=lambda i: geom_unidade(unidades[i - 1], por_a3).distance(pt))
 
-    # 2) Rótulos (polylabel) de países e províncias.
+    movidos = resolver_restos(img, temp_pais, a3_do_indice, unidades_do_pais, inteiro_do_pais, mais_proxima)
+    assert int(img.max()) <= total, "sobrou índice provisório no raster"
+    relatorio["restos"] = movidos
+    log(f"  rasterizado; sobras do admin-0 levadas à província mais próxima: {movidos} ({time.time() - t0:.1f} s)")
+
+    # 2) Geometria, rótulo, área e bbox de cada província.
+    for u in unidades:
+        g = geom_unidade(u, por_a3)
+        u["rotulo"] = rotulo(g)
+        u["bbox"] = bbox_circular(g)
+        if u["inteiro"]:
+            u["area_km2"] = area_geodesica_km2(g)
+        else:
+            u["area_km2"] = sum(area_geodesica_km2(m["geom"]) for m in u["membros"] if m["geom"] is not None)
     for p in paises:
         p["rotulo"] = rotulo(p["geom"])
-    for pv in provs:
-        pv["rotulo"] = rotulo(pv["geom"])
     log(f"  rótulos calculados ({time.time() - t0:.1f} s)")
 
-    contagem = np.bincount(img.ravel(), minlength=len(a3_do_indice)).astype(np.int64)
-    travado = set()  # pixels forçados (não podem ser tomados de novo)
+    contagem = np.bincount(img.ravel(), minlength=total + 1).astype(np.int64)
+    travado = set()
 
     def pode_tomar(x, y, mesmo_pais: str | None) -> bool:
         if (x, y) in travado:
@@ -640,8 +819,7 @@ def gerar_territorio(saida: Path, registro: dict):
         return mesmo_pais is None or a3_do_indice[dono] == mesmo_pais
 
     def forcar(x, y, indice):
-        dono = int(img[y, x])
-        contagem[dono] -= 1
+        contagem[int(img[y, x])] -= 1
         img[y, x] = indice
         contagem[indice] += 1
         travado.add((x, y))
@@ -649,22 +827,19 @@ def gerar_territorio(saida: Path, registro: dict):
     # 3) Todo país tem pelo menos um pixel: o do seu ponto de rótulo (ou o vizinho livre mais perto).
     forcados_pais = []
     for p in sorted(paises, key=lambda q: area_geodesica_km2(q["geom"]) if q["geom"] is not None else 0):
-        indices = provs_do_pais[p["a3"]] + [resto_prov[p["a3"]]]
+        indices = unidades_do_pais[p["a3"]]
         if contagem[indices].sum() > 0 or p["rotulo"] is None:
             continue
         lon, lat = p["rotulo"]
-        alvo = resto_prov[p["a3"]]
         pt = Point(lon, lat)
-        candidatas = [provs[i - 1] for i in provs_do_pais[p["a3"]]]
-        for pv in candidatas:
-            if pv["geom"] is not None and pv["geom"].covers(pt):
-                alvo = pv["idx"]
+        alvo = indices[0]
+        for i in indices:
+            if geom_unidade(unidades[i - 1], por_a3).covers(pt):
+                alvo = i
                 break
         else:
-            if candidatas:
-                alvo = max(candidatas, key=lambda q: area_geodesica_km2(q["geom"]))["idx"]
-        x0, y0 = pixel_de(lon, lat)
-        for x, y in vizinhos(x0, y0, 4):
+            alvo = max(indices, key=lambda i: unidades[i - 1]["area_km2"])
+        for x, y in vizinhos(*pixel_de(lon, lat), 4):
             if pode_tomar(x, y, None):
                 forcar(x, y, alvo)
                 forcados_pais.append(p["a3"])
@@ -673,81 +848,30 @@ def gerar_territorio(saida: Path, registro: dict):
             log(f"  AVISO país {p['a3']} ficou sem pixel")
     log(f"  países com pixel forçado ({len(forcados_pais)}): {', '.join(sorted(forcados_pais))}")
 
-    # 4) Províncias admin-1 sem pixel: tenta o pixel do rótulo se estiver no mar ou no próprio país
-    #    (sem tirar o último pixel de outra província).
+    # 4) Províncias sem pixel: o pixel do rótulo, se estiver no mar ou no próprio país (sem tirar o último de outra).
     forcadas = 0
-    for pv in sorted(provs, key=lambda q: -area_geodesica_km2(q["geom"]) if q["geom"] is not None else 0):
-        if contagem[pv["idx"]] > 0 or pv["rotulo"] is None:
+    for u in sorted(unidades, key=lambda q: -q["area_km2"]):
+        if contagem[u["idx"]] > 0 or u["rotulo"] is None:
             continue
-        x0, y0 = pixel_de(*pv["rotulo"])
-        for x, y in vizinhos(x0, y0, 2):
-            if pode_tomar(x, y, pv["a3"]):
-                forcar(x, y, pv["idx"])
+        for x, y in vizinhos(*pixel_de(*u["rotulo"]), 2):
+            if pode_tomar(x, y, u["pais"]):
+                forcar(x, y, u["idx"])
                 forcadas += 1
                 break
-    sem_pixel = [pv for pv in provs if contagem[pv["idx"]] == 0]
-    log(f"  províncias admin-1 com pixel forçado: {forcadas}; ainda sem pixel: {len(sem_pixel)}")
+    sem_pixel = [u["id"] for u in unidades if contagem[u["idx"]] == 0]
+    log(f"  províncias com pixel forçado: {forcadas}; ainda sem pixel: {len(sem_pixel)} {sem_pixel}")
 
-    # 5) Renumera: admin-1 fica 1..N; restos com pixels viram N+1.. (ordem de ADM0_A3).
-    restos_vivos = [a3 for a3 in a3s if contagem[resto_prov[a3]] > 0]
-    mapa = np.arange(len(a3_do_indice), dtype=np.uint16)
-    novo_resto = {}
-    for k, a3 in enumerate(restos_vivos):
-        novo = n_adm1 + 1 + k
-        mapa[resto_prov[a3]] = novo
-        novo_resto[a3] = novo
-    for a3 in a3s:
-        if a3 not in novo_resto:
-            mapa[resto_prov[a3]] = 0  # não sobra pixel nenhum (não deve acontecer)
-    img = mapa[img]
-    total = n_adm1 + len(restos_vivos)
-    contagem_final = np.bincount(img.ravel(), minlength=total + 1)
-    log(f"  províncias-resto com pixels: {len(restos_vivos)}; total de províncias: {total}")
-
-    # Geometria das províncias-resto = país menos a união das suas admin-1.
-    geom_resto = {}
-    for a3 in restos_vivos:
-        g = por_a3[a3]["geom"]
-        ids = provs_do_pais[a3]
-        if ids:
-            u = unary_union([provs[i - 1]["geom"] for i in ids if provs[i - 1]["geom"] is not None])
-            g = so_poligonos(g.difference(u))
-        geom_resto[a3] = g
-
-    # 6) provincias.json
+    # 5) provincias.json
     lista: list = [None]
-    nomes = nomes_provincias(provs)
-    for pv in provs:
-        r = pv["rec"]
-        # Feições sem nome (códigos "+99?": sobras sem divisão nomeada) levam o nome do país.
-        nome = nomes[pv["id"]] or por_a3[pv["a3"]]["nome"]
+    for u in unidades:
         lista.append({
-            "id": pv["id"], "n": nome, "pais": pv["a3"], "tipo": r.get("type_en") or None,
-            "iso": iso_3166_2(r.get("iso_3166_2")), "area_km2": round(area_geodesica_km2(pv["geom"]), 1),
-            "rotulo": pv["rotulo"], "bbox": bbox_circular(pv["geom"]),
+            "id": u["id"], "n": u["n"], "pais": u["pais"], "tipo": u["tipo"], "tipo_en": u["tipo_en"], "iso": u["iso"],
+            "area_km2": round(u["area_km2"], 1), "rotulo": u["rotulo"], "bbox": u["bbox"],
+            "partes": [m["id"] for m in u["membros"]],
         })
-    for a3 in restos_vivos:
-        p = por_a3[a3]
-        g = geom_resto[a3]
-        indice = novo_resto[a3]
-        if g is None or g.is_empty:
-            ys, xs = np.nonzero(img == indice)
-            lon, lat = centro_pixel(int(np.median(xs)), int(np.median(ys)))
-            rot = [round(lon, CASAS), round(lat, CASAS)]
-            bb = [rot[0], rot[1], rot[0], rot[1]]
-            area = 0.0
-        else:
-            rot, bb, area = rotulo(g), bbox_circular(g), area_geodesica_km2(g)
-        lista.append({
-            "id": f"{a3}-resto", "n": p["nome"], "pais": a3,
-            "tipo": "Remainder" if provs_do_pais[a3] else "Country",
-            "iso": nulo99(p["rec"].get("ISO_A2_EH")), "area_km2": round(area, 1), "rotulo": rot, "bbox": bb,
-        })
-    assert len(lista) == total + 1
     escrever_json(saida / "territorio" / "provincias.json", lista)
 
-    # 7) paises.json
-    # soberano: ADM0_A3 da parte principal (HOMEPART = 1) do SOV_A3; senão a unidade com ADM0_A3 = SOV_A3.
+    # 6) paises.json
     soberano_de = {}
     for p in paises:
         if p["rec"].get("HOMEPART") == 1:
@@ -758,18 +882,20 @@ def gerar_territorio(saida: Path, registro: dict):
     saida_paises = {}
     for p in paises:
         r = p["rec"]
-        indices = list(provs_do_pais[p["a3"]])
-        if p["a3"] in novo_resto:
-            indices.append(novo_resto[p["a3"]])
+        tipo_en = r["TYPE"]
+        soberano = soberano_de.get(r["SOV_A3"]) or r["SOV_A3"]
+        if p["a3"] in R.SOBERANIA:
+            soberano, tipo_en = R.SOBERANIA[p["a3"]][:2]
         saida_paises[p["a3"]] = {
             "n": p["nome"], "n_en": r["NAME"], "iso2": nulo99(r.get("ISO_A2_EH")), "iso3": nulo99(r.get("ISO_A3_EH")),
-            "soberano": soberano_de.get(r["SOV_A3"]) or r["SOV_A3"], "tipo": r["TYPE"], "cor": r["MAPCOLOR9"],
+            "soberano": soberano, "tipo": R.TIPOS_PAIS[tipo_en], "tipo_en": tipo_en,
+            "cor": R.CORES[p["a3"]][0] if p["a3"] in R.CORES else r["MAPCOLOR9"],
             "rotulo": p["rotulo"], "bbox": bbox_circular(p["geom"]),
-            "area_km2": round(area_geodesica_km2(p["geom"]), 1), "provincias": indices,
+            "area_km2": round(area_geodesica_km2(p["geom"]), 1), "provincias": unidades_do_pais[p["a3"]],
         }
     escrever_json(saida / "territorio" / "paises.json", saida_paises)
 
-    # 8) provincias.png: i = R*256 + G, B = 0. Sem alfa e sem chunks de cor.
+    # 7) provincias.png: i = R*256 + G, B = 0. Sem alfa e sem chunks de cor.
     rgb = np.zeros((ALTURA, LARGURA, 3), dtype=np.uint8)
     rgb[..., 0] = (img >> 8).astype(np.uint8)
     rgb[..., 1] = (img & 0xFF).astype(np.uint8)
@@ -780,30 +906,137 @@ def gerar_territorio(saida: Path, registro: dict):
     im.save(caminho_png, optimize=True)
     log(f"  gravado {caminho_png.relative_to(RAIZ)} ({caminho_png.stat().st_size / 1e6:.2f} MB)")
 
+    escrever_territorio_md(relatorio, provs, total, saida_paises, por_a3)
+
     registro["territorio/provincias.png"] = {
         "fontes": ["naturalearth"],
-        "processo": f"{LARGURA}×{ALTURA} equiretangular; rasterização pelo centro do pixel (sem antialias): países "
-        "admin-0 como província-resto e admin-1 por cima; país sem pixel recebe o pixel do seu rótulo; província "
-        "admin-1 sem pixel recebe o pixel do rótulo se ele estiver no mar ou no próprio país; i = R*256+G, B = 0",
+        "processo": f"{LARGURA}×{ALTURA} equiretangular; rasterização pelo centro do pixel (sem antialias) das feições "
+        "admin-1 com o índice da província do jogo (regras de docs/TERRITORIO.md); partes do admin-0 sem admin-1 vão "
+        "para a província mais próxima do mesmo país; país sem pixel recebe o pixel do seu rótulo; província sem pixel "
+        "recebe o pixel do rótulo se ele estiver no mar ou no próprio país; i = R*256+G, B = 0",
     }
     registro["territorio/provincias.json"] = {
         "fontes": ["naturalearth"],
-        "processo": "uma província por feição admin-1 (ordem ADM0_A3, adm1_code), depois as províncias-resto "
-        "(parte do país sem admin-1) que têm pixels; nome name_pt quando confiável (pt-BR por tabela; name_pt "
-        "repetido no mesmo país, truncado ou em minúscula cai para name); iso sem os marcadores '~'; área geodésica "
-        "WGS84; rótulo = polylabel do maior polígono; bbox com oeste > leste quando cruza o antimeridiano",
+        "processo": "províncias equivalentes a estados a partir do admin-1 (dissolução por region/region_cod do NE ou "
+        "tabela; territórios minúsculos numa província; cidades fundidas à vizinha com maior fronteira comum), regras "
+        "em pipeline/regras_territorio.py e docs/TERRITORIO.md; partes = adm1_code originais; nomes e tipos em pt-BR; "
+        "área geodésica WGS84; rótulo = polylabel do maior polígono; bbox com oeste > leste quando cruza o antimeridiano",
     }
     registro["territorio/paises.json"] = {
         "fontes": ["naturalearth"],
-        "processo": "ne_10m_admin_0_countries, chave ADM0_A3; nome NAME_PT com grafia pt-BR por tabela; iso2/iso3 de "
-        "ISO_A2_EH/ISO_A3_EH; soberano = ADM0_A3 da parte principal do SOV_A3; cor = MAPCOLOR9; área geodésica WGS84",
+        "processo": "ne_10m_admin_0_countries, chave ADM0_A3; nome NAME_PT com grafia pt-BR por tabela; tipo traduzido "
+        "(original em tipo_en); iso2/iso3 de ISO_A2_EH/ISO_A3_EH; soberano = ADM0_A3 da parte principal do SOV_A3, "
+        "exceto a Palestina (PSX), tratada como país soberano por decisão do projeto; cor = MAPCOLOR9",
     }
+    estat = {"provincias": total, "admin1": len(provs), "sem_pixel": sem_pixel, "paises_forcados": forcados_pais,
+             "relatorio": relatorio}
+    return paises, estat
 
-    estat = {
-        "provincias": total, "admin1": n_adm1, "restos": len(restos_vivos),
-        "admin1_sem_pixel": [pv["id"] for pv in sem_pixel], "paises_forcados": forcados_pais,
-    }
-    return paises, estat, contagem_final
+
+def checagem_por_dados(provs) -> dict[str, str]:
+    """Países com > 30 unidades e mediana < 5.000 km², ou com tipos municipais/distritais/paroquiais."""
+    import statistics
+
+    por = defaultdict(list)
+    for pv in provs:
+        por[pv["a3"]].append(pv)
+    gatilhos = ("municip", "district", "commune", "parish", "quarter", "borough", "canton")
+    saida = {}
+    for a3, ps in por.items():
+        areas = [area_geodesica_km2(p["geom"]) for p in ps if p["geom"] is not None]
+        med = statistics.median(areas) if areas else 0
+        tipos = {(p["rec"].get("type_en") or "").lower() for p in ps}
+        motivos = []
+        if len(ps) > 30 and med < 5000:
+            motivos.append(f"{len(ps)} unidades, mediana {med:,.0f} km²".replace(",", "."))
+        achados = sorted({g for t in tipos for g in gatilhos if g in t})
+        if achados:
+            motivos.append("tipos " + "/".join(achados))
+        if motivos:
+            saida[a3] = "; ".join(motivos)
+    return saida
+
+
+def escrever_territorio_md(rel, provs, total, paises_out, por_a3):
+    n_adm1 = len(provs)
+    gatilho = checagem_por_dados(provs)
+    nome = {a3: p["nome"] for a3, p in por_a3.items()}
+    antes, depois = rel["antes"], rel["depois"]
+    linhas = [
+        "# Território: províncias do jogo",
+        "",
+        "> Gerado por `pipeline/natural_earth.py` a partir das regras de `pipeline/regras_territorio.py`. Não edite à mão.",
+        "",
+        "As províncias partem do admin-1 do Natural Earth 10m (4.596 feições), com três ajustes para que uma",
+        "província seja equivalente a um estado ou região:",
+        "",
+        "1. **Equivalência a estados.** Onde o admin-1 é um nível abaixo (municípios, departamentos, províncias dentro de",
+        "   regiões), as feições são dissolvidas na subdivisão equivalente, pelos atributos do próprio NE",
+        "   (`region`, `region_cod`, `geonunit`) ou por tabela explícita.",
+        "2. **Territórios minúsculos** (cidades-Estado, microestados, ilhas com subdivisões de poucos km²) viram uma",
+        "   província só.",
+        "3. **Cidades não têm província própria.** Uma unidade que é cidade (pelo tipo do NE ou por tabela) é fundida à",
+        "   província vizinha do mesmo país com a maior fronteira comum; sem vizinha (enclaves, ilhas), vai para a mais",
+        "   próxima do mesmo país. A cidade continua em `vetores/cidades.json`.",
+        "",
+        "Partes de um país que nenhuma feição admin-1 cobre vão para a província mais próxima do mesmo país; países sem",
+        "nenhum admin-1 viram uma província única. Em `provincias.json`, `partes` lista os `adm1_code` originais.",
+        "",
+        f"**Total:** {n_adm1} feições admin-1 → **{total} províncias**.",
+        "",
+        "## Palestina",
+        "",
+        "Por decisão do projeto, a Palestina (`PSX`) é um país soberano: `soberano = \"PSX\"`, tipo \"País soberano\".",
+        "No Natural Earth 5.1.1 ela aparece como `Indeterminate`, com `SOV_A3 = IS1`. Suas províncias são a",
+        "Cisjordânia (`WEB+00?`) e a Faixa de Gaza (`GAZ+00?`). As áreas disputadas com Israel continuam em",
+        "`fronteiras.json` → `disputadas`.",
+        "",
+        "## 1. Países com províncias agrupadas",
+        "",
+        "| País | Antes | Depois | Decisão |",
+        "| --- | ---: | ---: | --- |",
+    ]
+    for a3, (_, motivo) in sorted(R.DISSOLVER.items()):
+        linhas.append(f"| {nome[a3]} (`{a3}`) | {antes.get(a3, 0)} | {depois.get(a3, 0)} | {motivo} |")
+    linhas += ["", "## 2. Territórios com uma província só", "", "| País | Antes | Motivo |", "| --- | ---: | --- |"]
+    for a3, motivo in sorted(R.UNIFICAR.items()):
+        linhas.append(f"| {nome[a3]} (`{a3}`) | {antes.get(a3, 0)} | {motivo} |")
+    linhas += ["", "## 3. Cidades fundidas", "",
+               "| País | Cidade (adm1_code) | Fundida em | Critério | Por quê |", "| --- | --- | --- | --- | --- |"]
+    for f in sorted(rel["fusoes"], key=lambda f: (nome[f["pais"]], f["n"])):
+        linhas.append(f"| {nome[f['pais']]} | {f['n']} (`{f['id']}`) | {f['destino_n']} (`{f['destino']}`) | "
+                      f"{f['criterio']} | {f['motivo']} |")
+    linhas += ["", "Unidades com tipo de cidade no NE que **não** são fundidas (tipo errado na fonte):", ""]
+    for cod, motivo in sorted(R.CIDADES_EXCLUIR.items()):
+        linhas.append(f"- `{cod}`: {motivo}")
+    linhas += ["", "## 4. Checagem por dados", "",
+               "Países com mais de 30 unidades e área mediana abaixo de 5.000 km², ou com tipos municipais, distritais,",
+               "paroquiais (e afins). A decisão de cada um:", "",
+               "| País | Gatilho | Antes | Depois | Decisão |", "| --- | --- | ---: | ---: | --- |"]
+    for a3, motivo in sorted(gatilho.items(), key=lambda x: nome[x[0]]):
+        if a3 in R.DISSOLVER:
+            dec = "agrupado (seção 1)"
+        elif a3 in R.UNIFICAR:
+            dec = "uma província (seção 2)"
+        elif a3 in R.MANTIDOS:
+            dec = "mantido: " + R.MANTIDOS[a3]
+        else:
+            dec = "mantido (sem decisão registrada)"
+            log(f"  AVISO {a3} acusado pela checagem sem decisão em regras_territorio.py")
+        linhas.append(f"| {nome[a3]} (`{a3}`) | {motivo} | {antes.get(a3, 0)} | {depois.get(a3, 0)} | {dec} |")
+    alterados = sorted(a3 for a3 in set(antes) | set(depois) if antes.get(a3, 0) != depois.get(a3, 0))
+    linhas += ["", "## 5. Províncias por país alterado", "", "| País | Antes | Depois |", "| --- | ---: | ---: |"]
+    for a3 in alterados:
+        linhas.append(f"| {nome[a3]} (`{a3}`) | {antes.get(a3, 0)} | {depois.get(a3, 0)} |")
+    if rel.get("restos"):
+        linhas += ["", "## 6. Partes sem admin-1", "",
+                   "Pixels do admin-0 sem feição admin-1, levados à província mais próxima do mesmo país:", ""]
+        for a3, n in sorted(rel["restos"].items()):
+            linhas.append(f"- {nome[a3]} (`{a3}`): {n} pixel(s)")
+    linhas.append("")
+    destino = RAIZ / "docs" / "TERRITORIO.md"
+    destino.write_text("\n".join(linhas), encoding="utf-8")
+    log(f"  gravado {destino.relative_to(RAIZ)}")
 
 
 def gerar_fronteiras(saida: Path, registro: dict, paises=None):
@@ -840,17 +1073,30 @@ def gerar_fronteiras(saida: Path, registro: dict, paises=None):
         f"({time.time() - t0:.1f} s)")
 
     zp, _ = baixar("disputadas")
-    disputadas = []
+    nomes_en = {}
+    for p in paises:
+        for campo in ("NAME", "NAME_LONG", "ADMIN", "NAME_EN"):
+            if p["rec"].get(campo):
+                nomes_en.setdefault(p["rec"][campo], p["nome"])
+    disputadas, sem_traducao = [], set()
     for rec, g in ler(zp, poligonos=True):
         if g is None:
             continue
         nome = pt_br(rec.get("NAME_PT") or rec.get("NAME"))
+        nota, ok = R.traduzir_nota(nulo99(rec.get("NOTE_BRK")) or None, nomes_en)
+        if not ok:
+            sem_traducao.add(nota)
         for p in partes(g):
             if not isinstance(p, Polygon):
                 continue
             c = poligono_simplificado(p, TOL_DISPUTADA)
             if c:
-                disputadas.append({"n": nome, "nota": nulo99(rec.get("NOTE_BRK")) or None, "c": c})
+                item = {"n": nome, "nota": nota, "c": c}
+                if not ok:
+                    item["idioma"] = "en"
+                disputadas.append(item)
+    if sem_traducao:
+        log(f"  AVISO notas sem tradução (marcadas idioma=en): {sorted(sem_traducao)}")
     log(f"  áreas disputadas: {len(disputadas)} polígonos")
     escrever_json(saida / "territorio" / "fronteiras.json",
                   {"linhas": linhas, "paises": pares_saida, "disputadas": disputadas})
@@ -858,7 +1104,8 @@ def gerar_fronteiras(saida: Path, registro: dict, paises=None):
         "fontes": ["naturalearth"],
         "processo": "linhas: arcos compartilhados entre países vizinhos do ne_10m_admin_0_countries (interseção das "
         f"fronteiras), Douglas-Peucker {TOL_FRONTEIRA}° (~1 km) com extremos preservados; paises[i] = par ADM0_A3 do "
-        f"arco linhas[i]; disputadas: ne_10m_admin_0_disputed_areas, um item por polígono, {TOL_DISPUTADA}°",
+        f"arco linhas[i]; disputadas: ne_10m_admin_0_disputed_areas, um item por polígono, {TOL_DISPUTADA}°, nota "
+        "(NOTE_BRK) traduzida por regras explícitas",
     }
 
 
@@ -879,9 +1126,17 @@ def verificar(saida: Path):
     contagem = np.bincount(idx.ravel(), minlength=len(lista))
     falhas = 0
     casos = [
-        ("Brasília", -47.88, -15.79, "BRA-599"),
+        ("Brasília", -47.88, -15.79, "BRA-1294"),  # Distrito Federal fundido a Goiás
         ("São Paulo (capital)", -46.63, -23.55, "BRA-1311"),
-        ("Paris", 2.35, 48.86, "FRA-5333"),
+        ("Paris", 2.35, 48.86, "FRA-ile-de-france"),
+        ("Milão", 9.19, 45.46, "ITA-lombardia"),
+        ("Barcelona", 2.17, 41.39, "ESP-cataluna"),
+        ("Londres", -0.13, 51.51, "GBR-london"),
+        ("Cidade do México", -99.13, 19.43, "MEX-2731"),  # Distrito Federal fundido ao Estado do México
+        ("Buenos Aires (cidade)", -58.44, -34.61, "ARG-1295"),
+        ("Liubliana", 14.51, 46.05, "SVN-osrednjeslovenska"),
+        ("Ramallah", 35.20, 31.90, "WEB+00?"),
+        ("Gaza", 34.45, 31.50, "GAZ+00?"),
         ("Rio de Janeiro", -43.2, -22.9, "BRA-627"),
         ("Oceano Atlântico (0, -30)", -30.0, 0.0, None),
         ("Oceano Pacífico (-150, -20)", -150.0, -20.0, None),
@@ -898,6 +1153,10 @@ def verificar(saida: Path):
         px = int(sum(contagem[i] for i in paises[a3]["provincias"]))
         falhas += px == 0
         log(f"  {'ok ' if px else 'ERRO'} {a3} {paises[a3]['n']}: {px} pixel(s)")
+    for i in (paises["PSX"]["provincias"]):
+        log(f"  {lista[i]['id']} {lista[i]['n']} → país {lista[i]['pais']}, soberano {paises['PSX']['soberano']}, "
+            f"{paises['PSX']['tipo']}")
+    falhas += paises["PSX"]["soberano"] != "PSX"
     sem = [a3 for a3, p in paises.items() if sum(contagem[i] for i in p["provincias"]) == 0]
     falhas += bool(sem)
     log(f"  países sem pixel: {sem or 'nenhum'}")
@@ -957,10 +1216,7 @@ def main():
         gerar_regioes(saida, registro)
     if "territorio" in etapas:
         log("território:")
-        paises, estat, _ = gerar_territorio(saida, registro)
-        if estat["admin1_sem_pixel"]:
-            log(f"  admin-1 sem pixel ({len(estat['admin1_sem_pixel'])}): {', '.join(estat['admin1_sem_pixel'][:60])}"
-                + (" ..." if len(estat["admin1_sem_pixel"]) > 60 else ""))
+        paises, estat = gerar_territorio(saida, registro)
     if "fronteiras" in etapas:
         log("fronteiras:")
         gerar_fronteiras(saida, registro, paises)

@@ -38,31 +38,31 @@
       "fontes": [
         "naturalearth"
       ],
-      "processo": "ne_10m_geography_regions_points (pontos), ne_10m_geography_regions_polys e ne_10m_geography_marine_polys (polo de inacessibilidade do maior polígono); nome name_pt (pt-BR por tabela), senão name; águas sem nome descartadas"
+      "processo": "ne_10m_geography_regions_points (pontos), ne_10m_geography_regions_polys e ne_10m_geography_marine_polys (polo de inacessibilidade do maior polígono); nome name_pt (pt-BR por tabela), senão name; tipo traduzido (featurecla original em tipo_en); águas sem nome descartadas"
     },
     "territorio/provincias.png": {
       "fontes": [
         "naturalearth"
       ],
-      "processo": "8192×4096 equiretangular; rasterização pelo centro do pixel (sem antialias): países admin-0 como província-resto e admin-1 por cima; país sem pixel recebe o pixel do seu rótulo; província admin-1 sem pixel recebe o pixel do rótulo se ele estiver no mar ou no próprio país; i = R*256+G, B = 0"
+      "processo": "8192×4096 equiretangular; rasterização pelo centro do pixel (sem antialias) das feições admin-1 com o índice da província do jogo (regras de docs/TERRITORIO.md); partes do admin-0 sem admin-1 vão para a província mais próxima do mesmo país; país sem pixel recebe o pixel do seu rótulo; província sem pixel recebe o pixel do rótulo se ele estiver no mar ou no próprio país; i = R*256+G, B = 0"
     },
     "territorio/provincias.json": {
       "fontes": [
         "naturalearth"
       ],
-      "processo": "uma província por feição admin-1 (ordem ADM0_A3, adm1_code), depois as províncias-resto (parte do país sem admin-1) que têm pixels; nome name_pt quando confiável (pt-BR por tabela; name_pt repetido no mesmo país, truncado ou em minúscula cai para name); iso sem os marcadores '~'; área geodésica WGS84; rótulo = polylabel do maior polígono; bbox com oeste > leste quando cruza o antimeridiano"
+      "processo": "províncias equivalentes a estados a partir do admin-1 (dissolução por region/region_cod do NE ou tabela; territórios minúsculos numa província; cidades fundidas à vizinha com maior fronteira comum), regras em pipeline/regras_territorio.py e docs/TERRITORIO.md; partes = adm1_code originais; nomes e tipos em pt-BR; área geodésica WGS84; rótulo = polylabel do maior polígono; bbox com oeste > leste quando cruza o antimeridiano"
     },
     "territorio/paises.json": {
       "fontes": [
         "naturalearth"
       ],
-      "processo": "ne_10m_admin_0_countries, chave ADM0_A3; nome NAME_PT com grafia pt-BR por tabela; iso2/iso3 de ISO_A2_EH/ISO_A3_EH; soberano = ADM0_A3 da parte principal do SOV_A3; cor = MAPCOLOR9; área geodésica WGS84"
+      "processo": "ne_10m_admin_0_countries, chave ADM0_A3; nome NAME_PT com grafia pt-BR por tabela; tipo traduzido (original em tipo_en); iso2/iso3 de ISO_A2_EH/ISO_A3_EH; soberano = ADM0_A3 da parte principal do SOV_A3, exceto a Palestina (PSX), tratada como país soberano por decisão do projeto; cor = MAPCOLOR9"
     },
     "territorio/fronteiras.json": {
       "fontes": [
         "naturalearth"
       ],
-      "processo": "linhas: arcos compartilhados entre países vizinhos do ne_10m_admin_0_countries (interseção das fronteiras), Douglas-Peucker 0.01° (~1 km) com extremos preservados; paises[i] = par ADM0_A3 do arco linhas[i]; disputadas: ne_10m_admin_0_disputed_areas, um item por polígono, 0.005°"
+      "processo": "linhas: arcos compartilhados entre países vizinhos do ne_10m_admin_0_countries (interseção das fronteiras), Douglas-Peucker 0.01° (~1 km) com extremos preservados; paises[i] = par ADM0_A3 do arco linhas[i]; disputadas: ne_10m_admin_0_disputed_areas, um item por polígono, 0.005°, nota (NOTE_BRK) traduzida por regras explícitas"
     }
   }
 }

@@ -29,7 +29,7 @@ export class Rotulos {
         (alt) => Math.max(10, Math.min(24, (a / alt) * 0.012)));
     }
     for (const r of mundo.regioes) {
-      const marinho = /ocean|sea|gulf|bay|strait|channel|sound|lagoon|inlet|fjord/i.test(r.tipo);
+      const marinho = /ocean|sea|gulf|bay|strait|channel|sound|lagoon|inlet|fjord/i.test(r.tipo_en ?? r.tipo);
       const rank = r.r ?? 5;
       const max = marinho ? (rank <= 1 ? 6 : rank <= 3 ? 1.4 : 0.45) : rank <= 2 ? 1.2 : rank <= 4 ? 0.5 : 0.18;
       add(r.n, r.lon, r.lat, marinho ? "mar" : "regiao", max, 0, 800 - rank * 100, () => (marinho && rank <= 1 ? 15 : 12));

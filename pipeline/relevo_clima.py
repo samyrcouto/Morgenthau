@@ -789,7 +789,7 @@ def gravar_fontes() -> None:
                        "Global Relief Model. NOAA NCEI. doi:10.25921/fd45-gt74",
             "acesso": acesso(etopo),
         },
-        "naturalearth": {
+        "naturalearth_fisico": {
             "nome": f"Natural Earth 1:10m Physical ({versoes_ne})",
             "org": "Natural Earth (NACIS)",
             "url": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/",
@@ -846,7 +846,7 @@ def gravar_fontes() -> None:
     )
     arquivos = {
         "relevo/altitude.png": {
-            "fontes": ["etopo2022", "naturalearth"],
+            "fontes": ["etopo2022", "naturalearth_fisico"],
             "processo": "ETOPO 2022 60″ surface (21600×10800, alturas sobre o geoide EGM2008) reduzido para "
                         "4096×2048 por média ponderada pela área da célula na esfera (sobreposição fracionária "
                         "exata; peso ∝ sen φ₁ − sen φ₂). R,G = (h + 12000) / 0,5 arredondado. "
@@ -856,14 +856,14 @@ def gravar_fontes() -> None:
                         "como no Natural Earth). A máscara não depende do sinal da altitude.",
         },
         "clima/temperatura_mensal.png": {
-            "fontes": ["gldas21", "merra2", "naturalearth"],
+            "fontes": ["gldas21", "merra2", "naturalearth_fisico"],
             "processo": proc_clima + " Temperatura: GLDAS (classes de 0,5 K entre 220 e 320 K); MERRA-2 só nos "
                         "pixels sem GLDAS (classes de 0,5 K entre 220 e 310 K; abaixo de 220 K = −53,15 °C, como no "
                         "inverno do interior da Antártida, o valor gravado é esse limite e o real é mais frio). "
                         "Codificação b = round(2 (t + 60)), t_C = b/2 − 60.",
         },
         "clima/chuva_mensal.png": {
-            "fontes": ["gldas21", "merra2", "naturalearth"],
+            "fontes": ["gldas21", "merra2", "naturalearth_fisico"],
             "processo": proc_clima + " Chuva: taxa do GLDAS (kg m⁻² s⁻¹, classes de 1e-5) × segundos do mês de "
                         "cada ano. Na classe mais baixa do GLDAS ([0, 1e-5), até ~26 mm/mês) o valor vem da "
                         "precipitação corrigida do MERRA-2 do mesmo mês (classes de 1e-6), limitado a esse "
@@ -871,7 +871,7 @@ def gravar_fontes() -> None:
                         "Codificação b = round(5 √p) limitado a 254, p_mm = (b/5)².",
         },
         "clima/koppen.png": {
-            "fontes": ["gldas21", "merra2", "beck2018", "naturalearth"],
+            "fontes": ["gldas21", "merra2", "beck2018", "naturalearth_fisico"],
             "processo": "Classe Köppen-Geiger 1–30 calculada em cada pixel das 12 normais de temperatura e chuva "
                         "já reamostradas para 1440×720 (em ponto flutuante, antes da quantização dos atlas), pelos "
                         "critérios da Tabela 2 de Beck et al. (2018): B tem precedência sobre as demais classes; "

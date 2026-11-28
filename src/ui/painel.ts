@@ -77,7 +77,7 @@ export class Painel {
 
   /** Linha de fonte: órgão oficial do país (com link) quando houver; senão a fonte compiladora. */
   private origem(x: Valor<unknown>): string {
-    const quem = x.org ?? x.fonte.org ?? x.fonte.nome;
+    const quem = x.org ?? x.fonte.curto ?? x.fonte.org ?? x.fonte.nome;
     const dom = x.ref ? (() => { try { return new URL(x.ref).hostname.replace(/^www\./, ""); } catch { return ""; } })() : "";
     const link = x.ref ? ` · <a href="${esc(x.ref)}" target="_blank" rel="noopener">${esc(dom || "referência")}</a>` : "";
     const via = x.org && x.org !== x.fonte.nome ? ` · via ${esc(x.fonte.nome.split(/[(,]/)[0].trim())}` : "";
@@ -98,10 +98,17 @@ export class Painel {
     const rotulo = this.mundo.indicadores[codigo]?.nome ?? NOMES_TEXTO[codigo] ?? codigo.replace(/_/g, " ");
     return `<div class="dado"><span>${esc(rotulo)}</span><b${x.idioma && x.idioma !== "pt" ? ` lang="${esc(x.idioma)}"` : ""}>${esc(x.v)}</b><em>${this.origem(x)}</em></div>`;
   }
-  private destaque(codigo: string, rotulo: string): string {
-    const x = this.api.indicador(this.pais!, codigo);
-    if (x) this.usadas.add(x.fonte.id);
-    return `<div><small>${rotulo}</small><b>${x ? formatar(codigo, x.v) : "—"}</b></div>`;
+  /** Cartão de destaque: usa o primeiro código com dado (ex.: população oficial do país antes da estimativa harmonizada). */
+  private destaque(codigos: string | string[], rotulo: string): string {
+    const lista = Array.isArray(codigos) ? codigos : [codigos];
+    for (const c of lista) {
+      const x = this.api.indicador(this.pais!, c);
+      if (!x) continue;
+      this.usadas.add(x.fonte.id);
+      const dica = `${x.oficial ? "Fonte oficial do país" : x.org ?? x.fonte.curto ?? x.fonte.org ?? x.fonte.nome}${x.ano ? " · " + x.ano : ""}`;
+      return `<div title="${esc(dica)}"><small>${rotulo}${x.oficial ? ' <span class="oficial">oficial</span>' : ""}</small><b>${formatar(c, x.v)}</b></div>`;
+    }
+    return `<div><small>${rotulo}</small><b>—</b></div>`;
   }
 
   private render() {
@@ -122,7 +129,7 @@ export class Painel {
 
     let h = "";
     if (this.aba === "geral") {
-      h += `<div class="destaques">${this.destaque("SP.POP.TOTL", "População")}${this.destaque("NY.GDP.MKTP.CD", "PIB")}${this.destaque("HDI", "IDH")}</div>`;
+      h += `<div class="destaques">${this.destaque(["POP_OFICIAL", "SP.POP.TOTL"], "População")}${this.destaque("NY.GDP.MKTP.CD", "PIB")}${this.destaque("HDI", "IDH")}</div>`;
       const textos = Object.keys(p.dados?.texto ?? {});
       const ordem = ["capital", "governo", "chefe_estado", "chefe_de_estado", "chefe_governo", "idiomas", "moeda", "fundacao", "independencia", "regiao", "renda"];
       for (const k of [...ordem.filter((k) => textos.includes(k)), ...textos.filter((k) => !ordem.includes(k))]) h += this.texto(k);
@@ -170,6 +177,7 @@ export function ambienteHTML(a: Ambiente, ms: number): string {
 
 export function listaFontes(api: GameAPI, ids: string[]): string {
   return ids.map((id) => api.fonte(id)).filter((f): f is NonNullable<typeof f> => !!f).map((f) =>
-    `<div class="f"><b>${esc(f.nome)}</b>${f.org ? ` · ${esc(f.org)}` : ""}<div>${f.licenca ? esc(f.licenca) : ""}${f.acesso ? ` · acesso ${esc(f.acesso)}` : ""}</div>` +
+    `<div class="f"><b>${esc(f.curto ?? f.nome)}</b>${f.org ? ` · ${esc(f.org)}` : ""}${f.descricao ? `<div>${esc(f.descricao)}</div>` : ""}` +
+    `${f.curto ? `<div>Título original: <i>${esc(f.nome)}</i></div>` : ""}<div>${f.licenca ? esc(f.licenca) : ""}${f.acesso ? ` · acesso ${esc(f.acesso)}` : ""}</div>` +
     `${f.citacao ? `<div>${esc(f.citacao)}</div>` : ""}${f.url ? `<div><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a></div>` : ""}</div>`).join("") || `<div class="f">Sem fontes registradas.</div>`;
 }
