@@ -589,7 +589,7 @@ def salvar_png_l(arr: np.ndarray, caminho: Path) -> None:
         raise ValueError("esperado uint8 2D")
     caminho.parent.mkdir(parents=True, exist_ok=True)
     tmp = caminho.with_name(caminho.name + ".tmp.png")
-    Image.fromarray(arr, mode="L").save(tmp, format="PNG", optimize=True)
+    Image.fromarray(arr).save(tmp, format="PNG", optimize=True)  # uint8 2D → modo L
     proibidos = {b"gAMA", b"iCCP", b"sRGB", b"cHRM", b"tRNS"}
     achados = set(blocos_png(tmp)) & proibidos
     if achados:

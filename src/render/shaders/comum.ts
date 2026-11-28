@@ -95,7 +95,11 @@ float formaNuvens(vec3 d) {
 }
 float densidadeNuvens(vec3 d) {
   float c = coberturaNuvens(dirParaUV(d));
-  float limiar = mix(0.80, 0.22, c);
-  return smoothstep(limiar - 0.02, limiar + 0.16, formaNuvens(d)) * smoothstep(0.02, 0.12, c);
+  // muito da fração de nuvens real é nuvem fina: o núcleo opaco cobre menos que a fração medida
+  float limiar = mix(0.82, 0.36, c);
+  float n = formaNuvens(d);
+  float nucleo = smoothstep(limiar, limiar + 0.20, n);
+  float veu = smoothstep(limiar - 0.12, limiar + 0.05, n) * 0.28; // véu fino ao redor
+  return max(nucleo, veu) * smoothstep(0.02, 0.15, c);
 }
 `;

@@ -84,6 +84,7 @@ export class Cena {
         uAltura: { value: t.altura }, uAlturaTam: { value: new THREE.Vector2(mundo.alturaW, mundo.alturaH) },
         uCobertura: { value: t.cobertura }, uNdvi: { value: t.ndvi }, uMensalB: { value: t.mensalB }, uLuzes: { value: t.luzes },
         uProv0: { value: t.provincias }, uProv1: { value: reduzirProvincias(mundo.prov, mundo.provW, mundo.provH, 4) },
+        uProv2: { value: reduzirProvincias(mundo.prov, mundo.provW, mundo.provH, 16) },
         uDono: { value: territorio.texDono }, uCorPais: { value: territorio.texCor },
         uExagero: { value: 25 }, uRelevoSombra: { value: 14 }, uTempoReal: { value: 0 }, uModo: { value: 0 },
         uFronteiras: { value: 1 }, uProvLinhas: { value: 1 }, uNuvensOn: { value: 1 },

@@ -87,13 +87,12 @@ void main() {
   float mu = dot(d, L);
   float dia = smoothstep(-0.12, 0.15, mu);
   vec3 corSol = mix(vec3(1.0, 0.45, 0.25), vec3(1.0), smoothstep(0.0, 0.3, mu));
-  // topo mais claro onde a nuvem é espessa; leve volume pelo ruído fino
-  float vol = 0.85 + 0.15 * snoise(d * 60.0);
-  vec3 cor = corSol * (0.25 + 0.85 * max(mu * 0.6 + 0.4, 0.0)) * dia * vol + vec3(0.02, 0.025, 0.035);
+  // nuvem espessa mais clara; a fina deixa passar mais a cor de baixo (alfa menor) e fica levemente azulada
+  vec3 cor = corSol * (0.30 + 0.80 * max(mu * 0.6 + 0.4, 0.0)) * dia * mix(vec3(0.82, 0.86, 0.92), vec3(1.0), dens) + vec3(0.02, 0.025, 0.035);
   // borda de visada mais transparente (casca fina)
   vec3 V = normalize(cameraPosition - vMundo);
   float rasante = smoothstep(0.0, 0.25, dot(d, V));
-  fragColor = vec4(cor, dens * 0.92 * uOpacidade * mix(0.6, 1.0, rasante));
+  fragColor = vec4(cor, dens * 0.85 * uOpacidade * mix(0.6, 1.0, rasante));
 }
 `;
 

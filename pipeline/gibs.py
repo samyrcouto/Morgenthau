@@ -17,8 +17,8 @@ Cache dos downloads em .cache/pipeline/gibs/ (reaproveitado nas execuções segu
 Uso (na raiz do repositório):
   /home/user/.venv-morg/bin/python pipeline/gibs.py                  # todos os produtos
   /home/user/.venv-morg/bin/python pipeline/gibs.py ndvi neve        # só alguns
-  /home/user/.venv-morg/bin/python pipeline/gibs.py --verificar      # só confere pontos conhecidos
-  /home/user/.venv-morg/bin/python pipeline/gibs.py --previas DIR    # imagens coloridas de conferência
+  /home/user/.venv-morg/bin/python pipeline/gibs.py --previas DIR    # tudo + imagens coloridas de conferência
+  /home/user/.venv-morg/bin/python pipeline/gibs.py --verificar      # só confere os arquivos existentes
 """
 
 from __future__ import annotations
@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import math
 import sys
 import time
 from pathlib import Path
@@ -44,9 +43,10 @@ import comum_gibs as cg  # noqa: E402
 ACESSO = "2026-11-28"          # data de acesso ao GIBS registrada no fontes
 ANO = 2023                     # ano de referência das camadas mensais (NDVI, neve, gelo, nuvens)
 ANO_COBERTURA = 2024           # ano mais recente do MCD12Q1 no GIBS (capabilities: 2001–2024)
-ANOS_SST = (2019, 2020, 2021, 2022, 2023)  # SST: média de 5 anos (a série Terra não tem jan e jun de 2023)
+ANOS_SST = (2019, 2020, 2021, 2022, 2023)  # SST: média de 5 anos (a série Terra não tem jan/jun de 2023 nem set–dez de 2022)
 DIA_GELO = 15                  # gelo marinho: dia 15 de cada mês
 DIAS_NUVENS = tuple(range(1, 29))  # nuvens: média dos dias 1 a 28 de cada mês
+LIMIAR_NOTURNO_NUVENS = 0.0005     # usa a camada noturna de nuvens só se faltar > 0,05 % das células no mês
 ANO_LUZES = 2016               # Black Marble mais recente no GIBS (2012 e 2016)
 
 # Limites físicos para os centros dos intervalos abertos da paleta de SST:
@@ -581,8 +581,9 @@ def gerar_nuvens(rel: dict) -> np.ndarray:
         v = np.where(n > 0, soma / np.maximum(n, 1), np.nan)
         obs_por_celula.append(float(np.median(n)))
         lacunas = np.isnan(v)
-        if lacunas.any():
-            # Noite polar: sem passagem diurna no mês inteiro → produto noturno (infravermelho).
+        if lacunas.mean() > LIMIAR_NOTURNO_NUVENS:
+            # A camada diurna do GIBS já cobre a noite polar (passagens descendentes do Terra); o produto
+            # noturno só entra se faltar uma área relevante no mês (não ocorreu em 2023: só o polo).
             linhas = linhas_de_ladrilho(lacunas, nivel)
             log(f"nuvens: {ANO}-{m:02d} noturno nas linhas de ladrilho {linhas}")
             sn, nn = somar_dias(CAMADA["nuvens_noite"], entradas, lut, nivel, m, est_n, datas_n, linhas=linhas)
@@ -640,8 +641,42 @@ def gerar_luzes(rel: dict) -> np.ndarray:
 # Fontes (pipeline/fontes/gibs.json)
 # ---------------------------------------------------------------------------
 
+ROTULOS_PREENCHIMENTO = {
+    "lacunas_antes_do_preenchimento": "sem dado depois das fontes",
+    "noturno_no_lugar_do_diurno": "produto noturno no lugar do diurno",
+    "mur_l4_no_lugar_do_modis": "MUR L4 no lugar do MODIS",
+    "congelamento_sob_gelo": "ponto de congelamento sob o gelo",
+    "vizinho_ate_2_celulas": "vizinho até 2 células",
+    "vizinho_ate_3_celulas": "vizinho até 3 células",
+    "mes_mais_proximo": "mês mais próximo",
+    "valor_fixo": "gelo permanente = 0",
+    "vizinho_sem_limite": "vizinho mais próximo sem limite",
+    "vizinho_sem_limite_oceano": "vizinho mais próximo no oceano",
+    "sem_agua_no_mur": "sem água do MUR",
+    "plataforma_de_gelo_100": "plataforma de gelo = 100 %",
+    "lago_interior_zero": "lago interior = 0 %",
+}
+
+
+def num(x: float, casas: int = 2) -> str:
+    """Número com vírgula decimal (pt-BR)."""
+    return f"{x:.{casas}f}".rstrip("0").rstrip(".").replace(".", ",") if casas else f"{x:.0f}"
+
+
+def texto_preenchimento(d: dict) -> str:
+    return "; ".join(f"{ROTULOS_PREENCHIMENTO.get(k, k)} {num(v)} %" for k, v in d.items()) or "nenhuma"
+
+
 LICENCA_NASA = ("Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; "
                 "pede-se atribuição à NASA e citação do produto")
+
+
+def meses_incompletos_sst(faltas: dict) -> str:
+    nomes = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+    partes = [f"{nomes[int(m) - 1]} sem {', '.join(str(a) for a in anos)}" for m, anos in sorted(faltas.items()) if anos]
+    if not partes:
+        return "todos os meses com os 5 anos"
+    return "lacunas da série Terra: " + "; ".join(partes) + "; esses meses usam 4 anos"
 
 
 def escrever_fontes(rel: dict) -> None:
@@ -735,7 +770,7 @@ def escrever_fontes(rel: dict) -> None:
                 "MODIS_IGBP_Land_Cover_Type (v1.3); classe majoritária das amostras (~32) de cada célula de 0,05° "
                 "(como no MCD12C1). O GIBS junta as classes 0 e 17 (água) numa cor só: saída 0 = água. "
                 "Não classificado (255 no produto) não vota; células sem classe recebem a do vizinho mais "
-                f"próximo ({r('cobertura', 'pct_celulas_preenchidas_vizinho', 0)} % das células)."),
+                f"próximo ({num(r('cobertura', 'pct_celulas_preenchidas_vizinho', 0))} % das células)."),
         },
         ARQ["ndvi"]: {
             "fontes": ["modis_mod13a3", "modis_mcd12q1", "nasa_gibs"],
@@ -746,7 +781,8 @@ def escrever_fontes(rel: dict) -> None:
                 "amostras de terra (máscara IGBP de 0,05°) em cada célula de 0,2°. Água (≥ 50 % de água IGBP) = 255. "
                 "Lacunas de terra (noite polar, nuvens): vizinho mais próximo até 2 células, depois o mês mais "
                 "próximo com dado no mesmo pixel, depois gelo permanente (IGBP 15) sem dado = 0, depois vizinho "
-                f"mais próximo. Células preenchidas (% de terra × meses): {r('ndvi', 'preenchimento_pct_celulas_terra', {})}."),
+                f"mais próximo. Células de terra × meses (a Antártida não tem NDVI): "
+                f"{texto_preenchimento(r('ndvi', 'preenchimento_pct_celulas_terra', {}))}."),
         },
         ARQ["neve"]: {
             "fontes": ["modis_mod10cm", "modis_mcd12q1", "nasa_gibs"],
@@ -756,23 +792,24 @@ def escrever_fontes(rel: dict) -> None:
                 "MODIS_NDSI_Snow_Cover invertida (0–100 %; classes de noite, nuvem, água e sem dado = sem dado); "
                 "média das amostras válidas em cada célula de 0,25°. Oceano e lagos (≥ 50 % de água IGBP) = 255. "
                 "Lacunas de terra: vizinho mais próximo até 2 células, depois o mês mais próximo com dado no mesmo "
-                f"pixel, depois vizinho mais próximo. Células preenchidas: {r('neve', 'preenchimento_pct_celulas_terra', {})}."),
+                f"pixel, depois vizinho mais próximo. Células de terra × meses: "
+                f"{texto_preenchimento(r('neve', 'preenchimento_pct_celulas_terra', {}))}."),
         },
         ARQ["sst"]: {
             "fontes": ["modis_terra_sst_9km", "ghrsst_mur", "modis_mcd12q1", "nasa_gibs"],
             "datas": sorted(set(r("sst", "datas", []) + r("sst", "datas_noturnas", []) + r("sst", "datas_mur", []))),
             "processo": (
                 f"GIBS {CAMADA['sst_dia']} (diurno, 9 km), média mensal de {ANOS_SST[0]}–{ANOS_SST[-1]} "
-                "(peso igual por ano; a série Terra não tem jan e jun de 2023), nível "
+                f"(peso igual por ano; {meses_incompletos_sst(r('sst', 'meses_sem_algum_ano', {}))}), nível "
                 f"{NIVEL['sst']} (0,07°); paleta MODIS_Sea_Surface_Temperature invertida para o centro de cada faixa "
-                f"de 0,15 °C (faixas abertas: [−∞,0) → {(SST_MIN_FISICO + 0) / 2:g} °C, [32,+∞) → "
-                f"{(32 + SST_MAX_FISICO) / 2:g} °C); média por célula de 0,25°. Onde nenhum ano tem dado diurno, "
+                f"de 0,15 °C (faixas abertas: [−∞,0) → {num((SST_MIN_FISICO + 0) / 2)} °C, [32,+∞) → "
+                f"{num((32 + SST_MAX_FISICO) / 2)} °C); média por célula de 0,25°. Onde nenhum ano tem dado diurno, "
                 f"usa {CAMADA['sst_noite']} (mesmos anos); sob o gelo marinho (sem SST do MODIS), a análise L4 "
                 f"{CAMADA['mur_sst']} do dia {DIA_GELO} do mês nos mesmos anos (mesma paleta); onde ainda falta e o "
-                f"gelo marinho do mês ({ANO}, MUR) é ≥ {GELO_LIMIAR:g} %, ponto de congelamento {SST_CONGELAMENTO:g} °C "
+                f"gelo marinho do mês ({ANO}, MUR) é ≥ {num(GELO_LIMIAR)} %, ponto de congelamento {num(SST_CONGELAMENTO)} °C "
                 f"(convenção do OISST); o resto por vizinho mais próximo. Terra (≥ 50 % de terra "
-                f"IGBP) = 255. sst_C = b/6 − 2. Células preenchidas (% de água × meses): "
-                f"{r('sst', 'preenchimento_pct_celulas_agua', {})}."),
+                f"IGBP) = 255. sst_C = b/6 − 2. Células de água × meses: "
+                f"{texto_preenchimento(r('sst', 'preenchimento_pct_celulas_agua', {}))}."),
         },
         ARQ["gelo"]: {
             "fontes": ["ghrsst_mur", "modis_mcd12q1", "nasa_gibs"],
@@ -786,7 +823,7 @@ def escrever_fontes(rel: dict) -> None:
                 "ligada ao oceano e sem água do MUR em nenhum mês (plataformas de gelo da Antártida, que o IGBP "
                 "marca como água e o MUR como terra) = 100 %; outras falhas no oceano por vizinho mais próximo; "
                 "lagos interiores = 0 % (o MUR não tem gelo de lago). Terra (≥ 50 % de terra IGBP) = 255. "
-                f"Células: {r('gelo', 'preenchimento_pct_celulas_agua', {})}."),
+                f"Células de água × meses: {texto_preenchimento(r('gelo', 'preenchimento_pct_celulas_agua', {}))}."),
         },
         ARQ["nuvens"]: {
             "fontes": ["modis_mod06", "nasa_gibs"],
@@ -796,9 +833,11 @@ def escrever_fontes(rel: dict) -> None:
                 f"{DIAS_NUVENS[-1]} de cada mês de {ANO}, nível {NIVEL['nuvens']} (0,14°); paleta MODIS_Cloud_Fraction "
                 "invertida (0–100 %); média de todas as observações válidas do mês em cada célula de 0,25° "
                 "(fecha as faixas sem passagem do satélite). Não há camada mensal de fração de nuvens no GIBS. "
-                f"Onde não há nenhuma passagem diurna no mês (noite polar), usa {CAMADA['nuvens_noite']} nos mesmos "
-                f"dias; o resto por vizinho mais próximo. Valor = fração × 2,5. Células: "
-                f"{r('nuvens', 'preenchimento_pct_celulas', {})}."),
+                "A camada diurna já cobre a noite polar (passagens descendentes do Terra); "
+                f"{CAMADA['nuvens_noite']} só entraria se faltasse mais de {num(LIMIAR_NOTURNO_NUVENS * 100)} % das células "
+                f"no mês (não ocorreu). Lacunas restantes (só nos polos) por vizinho mais próximo. Valor = fração × 2,5. "
+                "Células × meses: "
+                f"{texto_preenchimento(r('nuvens', 'preenchimento_pct_celulas', {}))}."),
         },
         ARQ["luzes"]: {
             "fontes": ["nasa_black_marble", "nasa_gibs"],
@@ -842,8 +881,11 @@ def verificar() -> None:
                                            ("Saara", (23, 10), 16),
                                            ("Iowa", (42, -93.5), 12), ("Groenlândia", (75, -40), 15)]:
             v = valor_em(cob, lat, lon)
-            print(f"cobertura {nome:12s} ({lat}, {lon}): {v} ({nomes_igbp.get(v, '?')}) esperado {esperado} "
-                  f"{'OK' if v == esperado else 'DIFERENTE'}")
+            y, x = cg.pixel(lat, lon, cob.shape[1], cob.shape[0])
+            janela = cob[y - 5:y + 6, x - 5:x + 6].ravel()  # 0,55° em volta
+            maioria = int(np.bincount(janela).argmax())
+            print(f"cobertura {nome:12s} ({lat}, {lon}): {v} ({nomes_igbp.get(v, '?')}), maioria em 0,55°: "
+                  f"{maioria}; esperado {esperado} {'OK' if esperado in (v, maioria) else 'DIFERENTE'}")
     if (cg.ASSETS / ARQ["ndvi"]).exists():
         nd = ler("ndvi")
         for nome, (lat, lon) in [("Iowa", (42, -93.5)), ("Amazônia", (-3, -60)), ("Amazônia", (-5, -63))]:
@@ -854,7 +896,8 @@ def verificar() -> None:
         print(f"neve Moscou (55.75, 37.62): jan {valor_em(ne, 55.75, 37.62, 0)} %  jul {valor_em(ne, 55.75, 37.62, 6)} %")
     if (cg.ASSETS / ARQ["sst"]).exists():
         ss = ler("sst")
-        for nome, (lat, lon) in [("Pacífico eq. (0,-150)", (0, -150)), ("Pacífico eq. (0,160)", (0, 160)),
+        for nome, (lat, lon) in [("Pacífico eq. (0,-150)", (0, -150)), ("Pacífico eq. (0,180)", (0, 180)),
+                                 ("Pacífico eq. (0,160)", (0, 160)),
                                  ("Atlântico N (50,-30)", (50, -30))]:
             j, jl = valor_em(ss, lat, lon, 0), valor_em(ss, lat, lon, 6)
             f = lambda b: "terra" if b == 255 else f"{b / 6 - 2:.1f} °C"  # noqa: E731
@@ -891,7 +934,7 @@ def previas(destino: Path) -> None:
     cinza_terra, azul_mar = (90, 90, 90), (20, 40, 80)
 
     def salvar(rgb, nome):
-        Image.fromarray(rgb, "RGB").save(destino / nome, optimize=True)
+        Image.fromarray(rgb).save(destino / nome, optimize=True)
         log(f"prévia {destino / nome}")
 
     if (cg.ASSETS / ARQ["cobertura"]).exists():
@@ -948,11 +991,12 @@ def previas(destino: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("produtos", nargs="*", help=f"produtos a gerar: {', '.join(PRODUTOS)} (padrão: todos)")
-    ap.add_argument("--verificar", action="store_true", help="só imprime as verificações dos arquivos existentes")
-    ap.add_argument("--previas", type=Path, help="gera imagens coloridas de conferência nesta pasta")
+    ap.add_argument("--verificar", action="store_true",
+                    help="não gera nada: só confere (e, com --previas, desenha) os arquivos existentes")
+    ap.add_argument("--previas", type=Path, help="também grava imagens coloridas de conferência nesta pasta")
     args = ap.parse_args()
 
-    if args.verificar or (args.previas and not args.produtos):
+    if args.verificar:
         if args.previas:
             previas(args.previas)
         verificar()

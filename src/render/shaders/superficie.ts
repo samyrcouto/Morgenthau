@@ -34,7 +34,8 @@ uniform sampler2DArray uNdvi;     // NDVI mensal
 uniform sampler2DArray uMensalB;  // r = temperatura do ar, g = chuva, b = Köppen
 uniform sampler2D uLuzes;
 uniform sampler2D uProv0;         // ids de província (RG8) em alta resolução
-uniform sampler2D uProv1;         // ids reduzidos (para zoom distante)
+uniform sampler2D uProv1;         // ids reduzidos 4× (zoom médio)
+uniform sampler2D uProv2;         // ids reduzidos 16× (zoom distante)
 uniform sampler2D uDono;          // província -> país dono (RG8, 256 colunas)
 uniform sampler2D uCorPais;       // país -> cor (RGBA8, 256 colunas)
 uniform vec3 uSol;
@@ -248,7 +249,8 @@ void main() {
   // luzes das cidades no lado noturno (NASA Black Marble)
   float noite = 1.0 - smoothstep(-0.18, 0.04, mu);
   float luz = texture(uLuzes, uv).r;
-  cor += vec3(1.0, 0.70, 0.38) * pow(luz, 1.7) * 1.4 * noite * terra;
+  cor += vec3(1.0, 0.72, 0.40) * (pow(luz, 1.15) * 1.6 + luz * luz * 0.8) * noite * terra;
+  cor += albedo * vec3(0.10, 0.13, 0.20) * 0.18 * noite; // luar: o contorno dos continentes não some à noite
 
   // ---------- modos de mapa temáticos (iluminação mais suave para leitura) ----------
   int modo = int(uModo + 0.5);
@@ -292,8 +294,9 @@ void main() {
     ivec2 tam0 = textureSize(uProv0, 0);
     vec2 pp0 = uv * vec2(tam0) - 0.5;
     vec2 px0 = fwidth(pp0);
-    bool grosso = px0.x > 2.5; // longe: usa a grade reduzida para a linha não se quebrar
-    ivec2 tam = grosso ? textureSize(uProv1, 0) : tam0;
+    // escolhe a grade em que um texel ocupa ~1 pixel ou mais (texel menor que o pixel quebra a linha em tracejado)
+    int nivel = px0.x <= 1.0 ? 0 : px0.x <= 4.0 ? 1 : 2;
+    ivec2 tam = nivel == 0 ? tam0 : nivel == 1 ? textureSize(uProv1, 0) : textureSize(uProv2, 0);
     vec2 pp = uv * vec2(tam) - 0.5;
     vec2 px = fwidth(pp);
     ivec2 b0 = ivec2(floor(pp));
@@ -301,7 +304,7 @@ void main() {
     int ids[4], donos[4];
     for (int k = 0; k < 4; k++) {
       ivec2 o = b0 + ivec2(k & 1, k >> 1);
-      ids[k] = grosso ? idEm(uProv1, o, tam) : idEm(uProv0, o, tam);
+      ids[k] = nivel == 0 ? idEm(uProv0, o, tam) : nivel == 1 ? idEm(uProv1, o, tam) : idEm(uProv2, o, tam);
       donos[k] = donoDe(ids[k]);
     }
     // pesos bilineares dos 4 texels: decidem o dono deste fragmento e dão bordas suaves (sem degraus)

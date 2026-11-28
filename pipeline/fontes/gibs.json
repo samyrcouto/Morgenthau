@@ -74,7 +74,7 @@
       "datas": [
         "2024"
       ],
-      "processo": "GIBS MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual, ano 2024 (o mais recente), ladrilhos WMTS do nível 6 (0,0088°) decodificados pelo índice da paleta e pelo colormap oficial MODIS_IGBP_Land_Cover_Type (v1.3); classe majoritária das amostras (~32) de cada célula de 0,05° (como no MCD12C1). O GIBS junta as classes 0 e 17 (água) numa cor só: saída 0 = água. Não classificado (255 no produto) não vota; células sem classe recebem a do vizinho mais próximo (0.0 % das células)."
+      "processo": "GIBS MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual, ano 2024 (o mais recente), ladrilhos WMTS do nível 6 (0,0088°) decodificados pelo índice da paleta e pelo colormap oficial MODIS_IGBP_Land_Cover_Type (v1.3); classe majoritária das amostras (~32) de cada célula de 0,05° (como no MCD12C1). O GIBS junta as classes 0 e 17 (água) numa cor só: saída 0 = água. Não classificado (255 no produto) não vota; células sem classe recebem a do vizinho mais próximo (0 % das células)."
     },
     "vegetacao/ndvi_mensal.png": {
       "fontes": [
@@ -96,7 +96,7 @@
         "2023-11-01",
         "2023-12-01"
       ],
-      "processo": "GIBS MODIS_Terra_L3_NDVI_Monthly, 12 meses de 2023 (composições mensais do dia 1), nível 4 (0,035°); paleta MODIS_L3_NDVI invertida para o centro de cada intervalo, negativos → 0; média das amostras de terra (máscara IGBP de 0,05°) em cada célula de 0,2°. Água (≥ 50 % de água IGBP) = 255. Lacunas de terra (noite polar, nuvens): vizinho mais próximo até 2 células, depois o mês mais próximo com dado no mesmo pixel, depois gelo permanente (IGBP 15) sem dado = 0, depois vizinho mais próximo. Células preenchidas (% de terra × meses): {'lacunas_antes_do_preenchimento': 30.61, 'vizinho_ate_2_celulas': 0.132, 'mes_mais_proximo': 2.044, 'valor_fixo': 28.434, 'vizinho_sem_limite': 0.0}."
+      "processo": "GIBS MODIS_Terra_L3_NDVI_Monthly, 12 meses de 2023 (composições mensais do dia 1), nível 4 (0,035°); paleta MODIS_L3_NDVI invertida para o centro de cada intervalo, negativos → 0; média das amostras de terra (máscara IGBP de 0,05°) em cada célula de 0,2°. Água (≥ 50 % de água IGBP) = 255. Lacunas de terra (noite polar, nuvens): vizinho mais próximo até 2 células, depois o mês mais próximo com dado no mesmo pixel, depois gelo permanente (IGBP 15) sem dado = 0, depois vizinho mais próximo. Células de terra × meses (a Antártida não tem NDVI): sem dado depois das fontes 30,61 %; vizinho até 2 células 0,13 %; mês mais próximo 2,04 %; gelo permanente = 0 28,43 %; vizinho mais próximo sem limite 0 %."
     },
     "vegetacao/neve_mensal.png": {
       "fontes": [
@@ -118,7 +118,7 @@
         "2023-11-01",
         "2023-12-01"
       ],
-      "processo": "GIBS MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct, 12 meses de 2023, nível 3 (0,07°); paleta MODIS_NDSI_Snow_Cover invertida (0–100 %; classes de noite, nuvem, água e sem dado = sem dado); média das amostras válidas em cada célula de 0,25°. Oceano e lagos (≥ 50 % de água IGBP) = 255. Lacunas de terra: vizinho mais próximo até 2 células, depois o mês mais próximo com dado no mesmo pixel, depois vizinho mais próximo. Células preenchidas: {'lacunas_antes_do_preenchimento': 3.027, 'vizinho_ate_2_celulas': 0.428, 'mes_mais_proximo': 2.468, 'vizinho_sem_limite': 0.132}."
+      "processo": "GIBS MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct, 12 meses de 2023, nível 3 (0,07°); paleta MODIS_NDSI_Snow_Cover invertida (0–100 %; classes de noite, nuvem, água e sem dado = sem dado); média das amostras válidas em cada célula de 0,25°. Oceano e lagos (≥ 50 % de água IGBP) = 255. Lacunas de terra: vizinho mais próximo até 2 células, depois o mês mais próximo com dado no mesmo pixel, depois vizinho mais próximo. Células de terra × meses: sem dado depois das fontes 3,03 %; vizinho até 2 células 0,43 %; mês mais próximo 2,47 %; vizinho mais próximo sem limite 0,13 %."
     },
     "oceano/temperatura_mensal.png": {
       "fontes": [
@@ -245,7 +245,7 @@
         "2023-12-01",
         "2023-12-15"
       ],
-      "processo": "GIBS MODIS_Terra_L3_SST_Thermal_9km_Day_Monthly (diurno, 9 km), média mensal de 2019–2023 (peso igual por ano; a série Terra não tem jan e jun de 2023), nível 3 (0,07°); paleta MODIS_Sea_Surface_Temperature invertida para o centro de cada faixa de 0,15 °C (faixas abertas: [−∞,0) → -0.95 °C, [32,+∞) → 33.5 °C); média por célula de 0,25°. Onde nenhum ano tem dado diurno, usa MODIS_Terra_L3_SST_Thermal_9km_Night_Monthly (mesmos anos); sob o gelo marinho (sem SST do MODIS), a análise L4 GHRSST_L4_MUR_Sea_Surface_Temperature do dia 15 do mês nos mesmos anos (mesma paleta); onde ainda falta e o gelo marinho do mês (2023, MUR) é ≥ 15 %, ponto de congelamento -1.8 °C (convenção do OISST); o resto por vizinho mais próximo. Terra (≥ 50 % de terra IGBP) = 255. sst_C = b/6 − 2. Células preenchidas (% de água × meses): {'noturno_no_lugar_do_diurno': 0.862, 'mur_l4_no_lugar_do_modis': 1.107, 'congelamento_sob_gelo': 13.415, 'lacunas_antes_do_preenchimento': 0.317, 'vizinho_sem_limite': 0.317}."
+      "processo": "GIBS MODIS_Terra_L3_SST_Thermal_9km_Day_Monthly (diurno, 9 km), média mensal de 2019–2023 (peso igual por ano; lacunas da série Terra: jan sem 2023; jun sem 2023; set sem 2022; out sem 2022; nov sem 2022; dez sem 2022; esses meses usam 4 anos), nível 3 (0,07°); paleta MODIS_Sea_Surface_Temperature invertida para o centro de cada faixa de 0,15 °C (faixas abertas: [−∞,0) → -0,95 °C, [32,+∞) → 33,5 °C); média por célula de 0,25°. Onde nenhum ano tem dado diurno, usa MODIS_Terra_L3_SST_Thermal_9km_Night_Monthly (mesmos anos); sob o gelo marinho (sem SST do MODIS), a análise L4 GHRSST_L4_MUR_Sea_Surface_Temperature do dia 15 do mês nos mesmos anos (mesma paleta); onde ainda falta e o gelo marinho do mês (2023, MUR) é ≥ 15 %, ponto de congelamento -1,8 °C (convenção do OISST); o resto por vizinho mais próximo. Terra (≥ 50 % de terra IGBP) = 255. sst_C = b/6 − 2. Células de água × meses: produto noturno no lugar do diurno 0,86 %; MUR L4 no lugar do MODIS 1,11 %; ponto de congelamento sob o gelo 13,41 %; sem dado depois das fontes 0,32 %; vizinho mais próximo sem limite 0,32 %."
     },
     "oceano/gelo_mensal.png": {
       "fontes": [
@@ -267,7 +267,38 @@
         "2023-11-15",
         "2023-12-15"
       ],
-      "processo": "GIBS GHRSST_L4_MUR_Sea_Ice_Concentration, dia 15 de cada mês de 2023, nível 3 (0,07°); paleta GHRSST_Sea_Ice_Concentration invertida (centro de cada faixa de 1 %). O MUR só grava gelo onde há gelo: água do MUR (onde GHRSST_L4_MUR_Sea_Surface_Temperature tem valor em 2023-02-15, 2023-09-15, mínimos de gelo no sul e no norte, ou onde há gelo) sem gelo = 0 %. Média por célula de 0,25°. Água do jogo sem água do MUR no mês: vizinho mais próximo até 3 células; ligada ao oceano e sem água do MUR em nenhum mês (plataformas de gelo da Antártida, que o IGBP marca como água e o MUR como terra) = 100 %; outras falhas no oceano por vizinho mais próximo; lagos interiores = 0 % (o MUR não tem gelo de lago). Terra (≥ 50 % de terra IGBP) = 255. Células: {'sem_agua_no_mur': 1.496, 'vizinho_ate_3_celulas': 0.435, 'plataforma_de_gelo_100': 1.041, 'vizinho_sem_limite_oceano': 0.01, 'lago_interior_zero': 0.01}."
+      "processo": "GIBS GHRSST_L4_MUR_Sea_Ice_Concentration, dia 15 de cada mês de 2023, nível 3 (0,07°); paleta GHRSST_Sea_Ice_Concentration invertida (centro de cada faixa de 1 %). O MUR só grava gelo onde há gelo: água do MUR (onde GHRSST_L4_MUR_Sea_Surface_Temperature tem valor em 2023-02-15, 2023-09-15, mínimos de gelo no sul e no norte, ou onde há gelo) sem gelo = 0 %. Média por célula de 0,25°. Água do jogo sem água do MUR no mês: vizinho mais próximo até 3 células; ligada ao oceano e sem água do MUR em nenhum mês (plataformas de gelo da Antártida, que o IGBP marca como água e o MUR como terra) = 100 %; outras falhas no oceano por vizinho mais próximo; lagos interiores = 0 % (o MUR não tem gelo de lago). Terra (≥ 50 % de terra IGBP) = 255. Células de água × meses: sem água do MUR 1,5 %; vizinho até 3 células 0,43 %; plataforma de gelo = 100 % 1,04 %; vizinho mais próximo no oceano 0,01 %; lago interior = 0 % 0,01 %."
+    },
+    "atmosfera/nuvens_mensal.png": {
+      "fontes": [
+        "modis_mod06",
+        "nasa_gibs"
+      ],
+      "datas": [
+        "2023-01-01/2023-01-28",
+        "2023-02-01/2023-02-28",
+        "2023-03-01/2023-03-28",
+        "2023-04-01/2023-04-28",
+        "2023-05-01/2023-05-28",
+        "2023-06-01/2023-06-28",
+        "2023-07-01/2023-07-28",
+        "2023-08-01/2023-08-28",
+        "2023-09-01/2023-09-28",
+        "2023-10-01/2023-10-28",
+        "2023-11-01/2023-11-28",
+        "2023-12-01/2023-12-28"
+      ],
+      "processo": "GIBS MODIS_Terra_Cloud_Fraction_Day (fração diária de nuvens do MOD06), dias 1–28 de cada mês de 2023, nível 2 (0,14°); paleta MODIS_Cloud_Fraction invertida (0–100 %); média de todas as observações válidas do mês em cada célula de 0,25° (fecha as faixas sem passagem do satélite). Não há camada mensal de fração de nuvens no GIBS. A camada diurna já cobre a noite polar (passagens descendentes do Terra); MODIS_Terra_Cloud_Fraction_Night só entraria se faltasse mais de 0,05 % das células no mês (não ocorreu). Lacunas restantes (só nos polos) por vizinho mais próximo. Valor = fração × 2,5. Células × meses: produto noturno no lugar do diurno 0 %; sem dado depois das fontes 0,01 %; vizinho mais próximo sem limite 0,01 %."
+    },
+    "noite/luzes.png": {
+      "fontes": [
+        "nasa_black_marble",
+        "nasa_gibs"
+      ],
+      "datas": [
+        "2016"
+      ],
+      "processo": "GIBS VIIRS_Night_Lights ('Black Marble - Nighttime Lights only', 2016), nível 5 (0,0176°); brilho = canal alfa (opacidade das luzes), média exata de 5×5 pixels por célula. O alfa acompanha a luminância do VIIRS_Black_Marble (correlação 0,99) sem o fundo de superfície que o Black Marble colorido traz (desertos e gelo apareceriam acesos)."
     }
   }
 }

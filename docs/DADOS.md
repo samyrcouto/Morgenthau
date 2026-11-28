@@ -29,7 +29,7 @@ Tudo fica em `public/assets/`. O motor só lê estes arquivos; o pipeline só es
 | `oceano/temperatura_mensal.png` | atlas, célula 1440×720, L | `sst_C = b / 6 - 2`, 255 = terra | MODIS Terra SST 9 km mensal (GIBS `MODIS_Terra_L3_SST_Thermal_9km_Day_Monthly`) |
 | `oceano/gelo_mensal.png` | atlas, célula 1440×720, L | Concentração de gelo marinho 0–100 %, 255 = terra | GIBS `GHRSST_L4_MUR_Sea_Ice_Concentration` (dia 15 de cada mês) |
 | `atmosfera/nuvens_mensal.png` | atlas, célula 1440×720, L | Fração de nuvens 0–250 (= 0–100 %) | MODIS Terra cloud fraction (GIBS), média de vários dias por mês |
-| `noite/luzes.png` | 4096×2048, L | Brilho noturno 0–255 | NASA Black Marble (GIBS `VIIRS_Black_Marble`) |
+| `noite/luzes.png` | 4096×2048, L | Brilho noturno 0–255 | NASA Black Marble 2016, só as luzes (GIBS `VIIRS_Night_Lights`, canal alfa) |
 | `territorio/provincias.png` | 8192×4096, RGB | Índice da província `i = R*256 + G` (0 = sem província/água). `B` = 0 | Natural Earth 10m admin-1 rasterizado |
 
 Classes IGBP: 0 água, 1 floresta perene de coníferas, 2 floresta perene de folhosas, 3 floresta decídua de coníferas,
