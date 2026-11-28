@@ -88,15 +88,20 @@ vec3 corHipso(float h) {
   if (h < 0.0) return rampa(-h / 6000.0, vec3(0.55, 0.80, 0.90), vec3(0.30, 0.60, 0.82), vec3(0.15, 0.40, 0.70), vec3(0.08, 0.25, 0.52), vec3(0.04, 0.12, 0.32));
   return rampa(h / 5000.0, vec3(0.32, 0.56, 0.32), vec3(0.62, 0.72, 0.40), vec3(0.86, 0.78, 0.52), vec3(0.62, 0.45, 0.30), vec3(0.95, 0.95, 0.95));
 }
+// Paleta cartográfica própria (harmônica, legível sobre o relevo): A verdes de floresta, B areias e ocres,
+// C verdes-sálvia e dourados mediterrâneos, D azuis e lilases, E cinzas e branco.
 vec3 corKoppen(int k) {
   vec3 c[31] = vec3[31](vec3(0.5),
-    vec3(0.00,0.00,1.00), vec3(0.00,0.47,1.00), vec3(0.27,0.67,0.98), vec3(1.00,0.00,0.00), vec3(1.00,0.59,0.59),
-    vec3(0.96,0.65,0.00), vec3(1.00,0.86,0.39), vec3(1.00,1.00,0.00), vec3(0.78,0.78,0.00), vec3(0.59,0.59,0.00),
-    vec3(0.59,1.00,0.59), vec3(0.39,0.78,0.39), vec3(0.20,0.59,0.20), vec3(0.78,1.00,0.31), vec3(0.39,1.00,0.31),
-    vec3(0.20,0.78,0.00), vec3(1.00,0.00,1.00), vec3(0.78,0.00,0.78), vec3(0.59,0.20,0.59), vec3(0.59,0.39,0.59),
-    vec3(0.67,0.69,1.00), vec3(0.35,0.47,0.86), vec3(0.29,0.31,0.71), vec3(0.20,0.00,0.53), vec3(0.00,1.00,1.00),
-    vec3(0.22,0.78,1.00), vec3(0.00,0.49,0.49), vec3(0.00,0.27,0.37), vec3(0.70,0.70,0.70), vec3(0.40,0.40,0.40));
-  return mix(c[clamp(k, 0, 30)], vec3(0.6), 0.18); // um pouco menos saturado que a paleta científica
+    vec3(0.106, 0.369, 0.231), vec3(0.180, 0.490, 0.310), vec3(0.498, 0.682, 0.353),            // Af Am Aw
+    vec3(0.910, 0.773, 0.541), vec3(0.804, 0.722, 0.588), vec3(0.851, 0.651, 0.369), vec3(0.749, 0.682, 0.478), // BWh BWk BSh BSk
+    vec3(0.902, 0.827, 0.420), vec3(0.788, 0.769, 0.416), vec3(0.663, 0.659, 0.416),            // Csa Csb Csc
+    vec3(0.612, 0.812, 0.478), vec3(0.482, 0.702, 0.478), vec3(0.369, 0.604, 0.431),            // Cwa Cwb Cwc
+    vec3(0.651, 0.827, 0.604), vec3(0.435, 0.702, 0.541), vec3(0.310, 0.561, 0.518),            // Cfa Cfb Cfc
+    vec3(0.780, 0.608, 0.773), vec3(0.690, 0.529, 0.722), vec3(0.561, 0.455, 0.659), vec3(0.478, 0.416, 0.596), // Dsa Dsb Dsc Dsd
+    vec3(0.624, 0.714, 0.878), vec3(0.498, 0.608, 0.824), vec3(0.400, 0.502, 0.749), vec3(0.318, 0.396, 0.659), // Dwa Dwb Dwc Dwd
+    vec3(0.561, 0.816, 0.851), vec3(0.416, 0.710, 0.816), vec3(0.310, 0.561, 0.722), vec3(0.243, 0.435, 0.620), // Dfa Dfb Dfc Dfd
+    vec3(0.784, 0.800, 0.839), vec3(0.949, 0.961, 0.973));                                       // ET EF
+  return c[clamp(k, 0, 30)];
 }
 
 // ---------- território ----------
@@ -112,6 +117,12 @@ int donoDe(int prov) {
   return int(rg.r) * 256 + int(rg.g);
 }
 vec3 corDoPais(int p) { return texelFetch(uCorPais, ivec2(p % 256, p / 256), 0).rgb; }
+
+// pesos do B-spline cúbico uniforme para os 4 texels em volta (soma 1)
+vec4 bspline(float t) {
+  float t2 = t * t, t3 = t2 * t;
+  return vec4((1.0 - 3.0 * t + 3.0 * t2 - t3) / 6.0, (4.0 - 6.0 * t2 + 3.0 * t3) / 6.0, (1.0 + 3.0 * t + 3.0 * t2 - 3.0 * t3) / 6.0, t3 / 6.0);
+}
 
 // contorno: linha de largura 'larg' (px) na isolinha 0,5 do campo bilinear dos indicadores dos 4 texels.
 // O gradiente é analítico (fwidth salta entre texels e quebraria a linha em tracejado).
@@ -146,6 +157,19 @@ void main() {
   float wAA = max(fwidth(hv.g) * 0.8, 0.02);
   float terra = smoothstep(0.75 - wAA, 0.75 + wAA, hv.g);
   float lago = (1.0 - terra) * smoothstep(0.25 - wAA, 0.25 + wAA, hv.g);
+  // água interior: rios largos e estuários que a máscara marca como água, mas que ficam dentro de uma
+  // província (os polígonos admin-1 cobrem rios e lagos internos). Só é oceano a água fora de qualquer país.
+  // Exige província em volta (±3 texels ≈ 12 km): o litoral continua sendo mar mesmo onde o polígono avança um pouco.
+  if (terra < 0.99) {
+    ivec2 tp = textureSize(uProv0, 0);
+    ivec2 pq = ivec2(uv * vec2(tp));
+    bool interior = idEm(uProv0, pq, tp) > 0;
+    for (int k = 0; k < 4 && interior; k++) {
+      ivec2 o = k == 0 ? ivec2(3, 0) : k == 1 ? ivec2(-3, 0) : k == 2 ? ivec2(0, 3) : ivec2(0, -3);
+      interior = idEm(uProv0, pq + o, tp) > 0;
+    }
+    if (interior) lago = 1.0 - terra;
+  }
 
   // ---------- dados do mês ----------
   vec4 mA = mix(texture(uMensalA, vec3(uv, uMesA)), texture(uMensalA, vec3(uv, uMesB)), uMesT) * 255.0;
@@ -260,31 +284,33 @@ void main() {
     vec3 t = albedo;
     if (modo == 2) t = corHipso(h);
     else if (modo == 3) {
-      // classe com maior peso bilinear entre os 4 texels vizinhos: bordas suaves sem misturar classes
+      // filtro B-spline cúbico 4×4 sobre as CORES das zonas: bordas arredondadas, sem os quadrados da grade de dados
       ivec2 ks = textureSize(uMensalB, 0).xy;
       vec2 pk = uv * vec2(ks) - 0.5;
-      ivec2 k0 = ivec2(floor(pk));
-      vec2 fk = fract(pk);
-      int kc[4]; float kw[4] = float[4]((1.0 - fk.x) * (1.0 - fk.y), fk.x * (1.0 - fk.y), (1.0 - fk.x) * fk.y, fk.x * fk.y);
-      for (int q = 0; q < 4; q++) {
-        ivec2 o = k0 + ivec2(q & 1, q >> 1);
+      ivec2 k0 = ivec2(floor(pk)) - 1;
+      vec2 f = fract(pk);
+      vec4 wx = bspline(f.x), wy = bspline(f.y);
+      vec3 soma = vec3(0.0); float pesoTerra = 0.0, pesoTotal = 0.0;
+      for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+        ivec2 o = k0 + ivec2(i, j);
         o.x = (o.x % ks.x + ks.x) % ks.x; o.y = clamp(o.y, 0, ks.y - 1);
-        kc[q] = int(texelFetch(uMensalB, ivec3(o, 0), 0).b * 255.0 + 0.5);
+        int kq = int(texelFetch(uMensalB, ivec3(o, 0), 0).b * 255.0 + 0.5);
+        float w = wx[i] * wy[j];
+        pesoTotal += w;
+        if (kq > 0 && kq <= 30) { soma += corKoppen(kq) * w; pesoTerra += w; }
       }
-      int k = kc[0]; float melhor = -1.0;
-      for (int q = 0; q < 4; q++) {
-        float w = 0.0;
-        for (int r = 0; r < 4; r++) w += kc[r] == kc[q] ? kw[r] : 0.0;
-        if (w > melhor) { melhor = w; k = kc[q]; }
-      }
-      t = terra > 0.5 && k > 0 ? corKoppen(k) : corAgua * 0.8;
+      vec3 ck = soma / max(pesoTerra, 1e-4);
+      float relevo = 0.70 + 0.30 * clamp(dot(nTerra, L) * 0.5 + 0.5, 0.0, 1.0) + 0.06 * fbm(d * 60.0, 2);
+      t = terra > 0.5 && pesoTerra > 0.0 ? ck * relevo / max(sombraLeve, 0.3) : mix(corAgua, vec3(0.08, 0.12, 0.18), 0.6);
     }
     else if (modo == 4) t = terra > 0.5 ? corTemperatura(tAr) : mix(corAgua, vec3(0.3), 0.5);
     else if (modo == 5) t = terra > 0.5 ? corChuva(pMes) : mix(corAgua, vec3(0.3), 0.5);
     else if (modo == 6) t = terra > 0.5 ? corNdvi(ndvi) : mix(corAgua, vec3(0.3), 0.5);
     else if (modo == 7) {
-      vec3 cs = rampa((sst + 2.0) / 34.0, vec3(0.30, 0.10, 0.45), vec3(0.15, 0.35, 0.85), vec3(0.85, 0.93, 0.95), vec3(0.98, 0.70, 0.20), vec3(0.70, 0.08, 0.08));
-      t = terra > 0.5 ? vec3(0.32, 0.30, 0.28) : mix(cs, vec3(0.92, 0.95, 1.0), smoothstep(0.15, 0.6, gelo));
+      // meio da escala em verde-água claro (branco fica reservado ao gelo)
+      vec3 cs = rampa((sst + 2.0) / 34.0, vec3(0.30, 0.10, 0.45), vec3(0.15, 0.35, 0.85), vec3(0.45, 0.78, 0.76), vec3(0.98, 0.70, 0.20), vec3(0.70, 0.08, 0.08));
+      // só o mar tem temperatura da superfície e gelo; terra e água interior ficam neutras
+      t = terra > 0.5 ? vec3(0.32, 0.30, 0.28) : lago > 0.5 ? vec3(0.20, 0.24, 0.28) : mix(cs, vec3(0.92, 0.95, 1.0), smoothstep(0.15, 0.6, gelo));
     }
     cor = t * sombraLeve * leitura;
   }

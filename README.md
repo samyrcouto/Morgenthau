@@ -30,7 +30,7 @@ Para isso, ative **Settings → Pages → Source: GitHub Actions** neste reposit
 | Textura | Cor do terreno calculada dos dados (bioma, verdor, rocha, neve, areia) e detalhe procedural | — |
 | Mapas | 8 modos: físico, político, relevo, clima, temperatura, chuva, vegetação, oceano | — |
 | Território | 4.606 províncias reais, cada uma com um dono; as fronteiras são desenhadas a partir da posse | Natural Earth 1:10m |
-| Dados dos países | Economia, sociedade, militar e governo, com fonte e ano em cada número | Banco Mundial, PNUD (IDH), CIA World Factbook |
+| Dados dos países | Economia, sociedade, militar e governo, com fonte e ano em cada número; quando existe, a fonte oficial do próprio país aparece em destaque | Banco Mundial, PNUD (IDH), Wikidata com referências oficiais dos países |
 | API | `GameAPI`: países, províncias, posse e ambiente em qualquer ponto, sempre com a fonte ([`docs/API.md`](docs/API.md)) | — |
 
 ## Como jogar
@@ -84,4 +84,4 @@ Resumo:
 - **NASA** (MODIS, GLDAS, VIIRS Black Marble e GIBS): uso livre, com atribuição.
 - **Banco Mundial**: CC BY 4.0.
 - **PNUD**: CC BY 3.0 IGO.
-- **CIA World Factbook**: domínio público. A última edição é de janeiro de 2026, quando a publicação foi encerrada.
+- **Wikidata**: CC0. Cada valor guarda a referência original; quando ela é um órgão do próprio país (governo, instituto de estatística), o jogo mostra "oficial".

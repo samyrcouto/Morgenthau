@@ -4,6 +4,7 @@ import { NOMES_VELOCIDADE, VELOCIDADES, estacao, formatarData, formatarHora, typ
 import type { GameAPI } from "../api/api";
 import type { Mundo } from "../dados/mundo";
 import { esc, listaFontes } from "./painel";
+import { NOMES_KOPPEN } from "../api/api";
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -84,6 +85,7 @@ export class Hud {
     let h = "";
     if (L.tipo === "rampa") h = `<div class="rampa" style="background:linear-gradient(90deg,${L.cores.join(",")})"></div><div class="rampa-rot">${L.rotulos.map((r) => `<span>${r}</span>`).join("")}</div><div class="rampa-rot"><span>${esc(L.unidade)}</span></div>`;
     else if (L.tipo === "classes") h = `<div class="classes">${L.itens.map(([c, n]) => `<div><i style="background:${c}"></i>${esc(n)}</div>`).join("")}</div>`;
+    else if (L.tipo === "grupos") h = `<div class="grupos">${L.grupos.map((g) => `<div class="g"><small>${esc(g.titulo)}</small><div>${g.itens.map(([c, k]) => `<span title="${esc(NOMES_KOPPEN[k] ?? k)}"><i style="background:${c}"></i>${esc(k)}</span>`).join("")}</div></div>`).join("")}</div>${L.nota ? `<p class="desc">${esc(L.nota)}</p>` : ""}`;
     else h = `<p class="desc">${esc(L.texto)}</p>`;
     $("lLegenda").innerHTML = h;
     const ids = [...new Set(m.arquivos.flatMap((a) => this.mundo.fontes.arquivos[a]?.fontes ?? []))];

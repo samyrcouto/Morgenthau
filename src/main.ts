@@ -60,10 +60,15 @@ async function iniciar() {
   const painel = new Painel(api, mundo, () => relogio.ms);
   const u = cena.superficie.uniforms;
 
-  hud.aoMudarModo = (m) => { u.uModo.value = m; };
+  // nuvens só nos modos Físico e Político: nos mapas temáticos elas escondem o dado
+  const aplicarNuvens = () => {
+    const on = hud.opcoes.nuvens && hud.modo <= 1;
+    u.uNuvensOn.value = on ? 1 : 0; cena.malhaNuvens.visible = on;
+  };
+  hud.aoMudarModo = (m) => { u.uModo.value = m; aplicarNuvens(); };
   hud.aoMudarOpcoes = (o) => {
     if (o.exagero !== cena.exagero) { cena.exagero = o.exagero; rios.recalcular(o.exagero); }
-    u.uNuvensOn.value = o.nuvens ? 1 : 0; cena.malhaNuvens.visible = o.nuvens;
+    aplicarNuvens();
     u.uFronteiras.value = o.fronteiras ? 1 : 0; u.uProvLinhas.value = o.provincias ? 1 : 0;
     rotulos.ligados = o.rotulos; rotulos.cidadesLigadas = o.cidades;
     if (o.qualidade !== qualidade) {
@@ -96,7 +101,7 @@ async function iniciar() {
     u.uHoverPais.value = pais ? mundo.paisIndice.get(pais) ?? 0 : 0;
     const a = api.ambienteEm(p.lon, p.lat);
     const info = a.superficie === "terra"
-      ? [`${a.altitude_m.toLocaleString("pt-BR")} m`, a.temperatura_ar_C !== null ? `${a.temperatura_ar_C.toLocaleString("pt-BR")} °C` : "", a.koppen?.codigo ?? ""]
+      ? [`${a.altitude_m.toLocaleString("pt-BR")} m`, a.temperatura_ar_C !== null ? `${a.temperatura_ar_C.toLocaleString("pt-BR")} °C` : "", a.koppen ? `${a.koppen.codigo} · ${a.koppen.nome}` : ""]
       : [`profundidade ${Math.abs(a.altitude_m).toLocaleString("pt-BR")} m`, a.temperatura_mar_C !== null ? `mar ${a.temperatura_mar_C.toLocaleString("pt-BR")} °C` : ""];
     const titulo = pais ? `<b>${esc(nomePais(pais))}</b><div>${esc(mundo.provincias[prov]?.n ?? "")}</div>` : `<b>${a.superficie === "lago" ? "Lago" : "Oceano"}</b>`;
     hud.dica(x, y, `${titulo}<div>${info.filter(Boolean).join(" · ")}</div>`);
@@ -123,7 +128,7 @@ async function iniciar() {
     const s = pontoSubsolar(relogio.ms);
     sol.set(...lonLatParaVetor(s.lon, s.lat));
     cena.atualizar(sol, mesesVizinhos(relogio.ms), relogio.ms / 86400000, agora / 1000, cam.camera, cam.alt);
-    rios.atualizar(cam.alt, hud.opcoes.rios);
+    rios.atualizar(cam.alt, hud.opcoes.rios && hud.modo !== 7); // no modo Oceano, rio azul sobre terra cinza parecia mar
     renderer.render(cena.cena, cam.camera);
     rotulos.atualizar(cam.camera, cam.alt, el.clientWidth, el.clientHeight);
     if (agora - ultimoRelogio > 250) { ultimoRelogio = agora; hud.atualizarRelogio(); }

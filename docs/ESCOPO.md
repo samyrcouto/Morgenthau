@@ -35,7 +35,7 @@ Os dados reais são a **referência** que torna o mundo crível. A apresentaçã
 | Tempo | Calendário, velocidades 1 a 5, pausa, posição real do Sol, dia e noite, estações | M1 |
 | Território | Mapa de IDs de províncias, tabela província → dono, fronteiras e destaque desenhados no shader | M1 (ver), M2 (mudar dono) |
 | Modos de mapa | Físico, político, relevo, clima (Köppen), temperatura, chuva, vegetação, oceano | M1 |
-| Dados de países | Banco Mundial, PNUD, CIA World Factbook e Natural Earth, com fonte em cada campo | M1 |
+| Dados de países | Banco Mundial e PNUD (séries harmonizadas), Wikidata com referências oficiais dos países e Natural Earth, com fonte em cada campo | M1 |
 | API | `GameAPI`: acesso tipado a países, províncias, clima e relevo em qualquer ponto, e fontes | M1 |
 | UI/UX | HUD de jogo: data e velocidade, barra de modos de mapa, painel do país com abas, dicas, atalhos | M1 |
 | Economia e população | Simulação a partir dos dados reais de partida | M3 |

@@ -20,7 +20,7 @@ export const NOMES_KOPPEN: Record<string, string> = {
   Dfc: "Subártico", Dfd: "Subártico de inverno extremo", ET: "Tundra", EF: "Gelo perpétuo",
 };
 
-export interface Valor<T> { v: T; ano?: string; fonte: Fonte & { id: string } }
+export interface Valor<T> { v: T; ano?: string; fonte: Fonte & { id: string }; ref?: string; oficial?: boolean; org?: string; idioma?: string }
 export interface Ambiente {
   lon: number; lat: number;
   superficie: "oceano" | "lago" | "terra";
@@ -55,13 +55,13 @@ export class GameAPI {
     const iso = this.mundo.paises[pais]?.iso3 ?? pais;
     const c: Campo | undefined = (this.mundo.dados[pais] ?? this.mundo.dados[iso])?.campos?.[codigo];
     const f = c ? this.fonte(c.f) : null;
-    return c && f ? { v: c.v, ano: c.ano, fonte: f } : null;
+    return c && f ? { v: c.v, ano: c.ano, fonte: f, ref: c.ref, oficial: c.oficial, org: c.org } : null;
   }
   texto(pais: string, codigo: string): Valor<string> | null {
     const iso = this.mundo.paises[pais]?.iso3 ?? pais;
     const c = (this.mundo.dados[pais] ?? this.mundo.dados[iso])?.texto?.[codigo];
     const f = c ? this.fonte(c.f) : null;
-    return c && f ? { v: c.v, fonte: f } : null;
+    return c && f ? { v: c.v, ano: c.ano, fonte: f, ref: c.ref, oficial: c.oficial, org: c.org, idioma: c.idioma } : null;
   }
 
   provincia(i: number) { const p = this.mundo.provincias[i]; return p ? { indice: i, ...p, dono: this.territorio.paisDe(i) } : null; }

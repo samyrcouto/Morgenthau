@@ -13,7 +13,7 @@ Todo valor que vem de uma fonte externa traz a fonte junto (`{ v, ano, fonte: { 
 | `paises()` | Lista `{ id, nome, iso3 }` (id = ADM0_A3 do Natural Earth) |
 | `pais(id)` | Dados de território, `provinciasAtuais` (posse atual) e `dados` (indicadores e textos) |
 | `indicador(pais, codigo)` | Número com ano e fonte. Códigos do Banco Mundial (`SP.POP.TOTL`, `NY.GDP.MKTP.CD`, `MS.MIL.XPND.GD.ZS`…) e `HDI` (PNUD) |
-| `texto(pais, codigo)` | Texto com fonte: `capital`, `regiao`, `renda`, `governo`, `idiomas`, `chefe_estado`, `independencia` |
+| `texto(pais, codigo)` | Texto com fonte: `capital`, `regiao`, `renda`, `governo`, `idiomas`, `chefe_estado`, `chefe_governo`, `moeda`, `fundacao`. Valores podem trazer `ref` (URL da referência), `oficial` (publicado pelo próprio país) e `org` (órgão citado) |
 | `aoVivoBancoMundial(iso3, codigo)` | Valor mais recente direto da API do Banco Mundial (só com internet; não altera o pacote do jogo) |
 
 ## Território

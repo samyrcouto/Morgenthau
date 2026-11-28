@@ -135,7 +135,9 @@ export class Cena {
     ge.setAttribute("tam", new THREE.BufferAttribute(s, 1));
     this.estrelas = new THREE.Points(ge, new THREE.ShaderMaterial({
       vertexShader: ESTRELAS_VERT, fragmentShader: ESTRELAS_FRAG, uniforms: { uPR: { value: Math.min(2, devicePixelRatio) } },
-      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+      // passo opaco (desenhado antes do planeta, que cobre as estrelas); como transparente, seria desenhado
+      // depois do planeta e, sem teste de profundidade, as estrelas apareceriam por cima dele
+      transparent: false, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
     }));
     this.estrelas.renderOrder = -1;
     this.estrelas.frustumCulled = false;

@@ -1,5 +1,5 @@
 // Painel do país selecionado: abas de dados com fonte e ano em cada número, e o ambiente real do ponto clicado.
-import type { GameAPI, Ambiente } from "../api/api";
+import type { GameAPI, Ambiente, Valor } from "../api/api";
 import type { Mundo } from "../dados/mundo";
 import { formatarData } from "../core/tempo";
 
@@ -16,7 +16,7 @@ export function formatar(codigo: string, v: number): string {
   const abs = Math.abs(v);
   const dinheiro = (x: number) => abs >= 1e12 ? `US$ ${fmt(x / 1e12, 2)} tri` : abs >= 1e9 ? `US$ ${fmt(x / 1e9, 1)} bi` : abs >= 1e6 ? `US$ ${fmt(x / 1e6, 1)} mi` : `US$ ${fmt(x)}`;
   switch (codigo) {
-    case "SP.POP.TOTL": return abs >= 1e6 ? `${fmt(v / 1e6, 1)} mi` : `${fmt(v / 1e3, 1)} mil`;
+    case "SP.POP.TOTL": case "POP_OFICIAL": return abs >= 1e6 ? `${fmt(v / 1e6, 1)} mi` : `${fmt(v / 1e3, 1)} mil`;
     case "NY.GDP.MKTP.CD": case "MS.MIL.XPND.CD": return dinheiro(v);
     case "NY.GDP.PCAP.CD": return `US$ ${fmt(v)}`;
     case "MS.MIL.TOTL.P1": return abs >= 1e3 ? `${fmt(v / 1e3, 0)} mil` : fmt(v);
@@ -34,15 +34,16 @@ export function formatar(codigo: string, v: number): string {
 }
 
 const NOMES_TEXTO: Record<string, string> = {
-  capital: "Capital", regiao: "Região", renda: "Nível de renda", governo: "Tipo de governo", idiomas: "Idiomas",
-  chefe_estado: "Chefe de Estado", chefe_de_estado: "Chefe de Estado", independencia: "Independência",
+  capital: "Capital", regiao: "Região", renda: "Nível de renda", governo: "Forma de governo", idiomas: "Idiomas oficiais",
+  chefe_estado: "Chefe de Estado", chefe_de_estado: "Chefe de Estado", chefe_governo: "Chefe de governo", moeda: "Moeda",
+  fundacao: "Fundação / independência", independencia: "Independência",
 };
 
 type Aba = "geral" | "economia" | "sociedade" | "militar" | "territorio" | "fontes";
 const ABAS: [Aba, string][] = [["geral", "Geral"], ["economia", "Economia"], ["sociedade", "Sociedade"], ["militar", "Militar"], ["territorio", "Território"], ["fontes", "Fontes"]];
 const GRUPOS: Record<string, string[]> = {
   economia: ["NY.GDP.MKTP.CD", "NY.GDP.PCAP.CD", "NY.GDP.MKTP.KD.ZG", "FP.CPI.TOTL.ZG", "SL.UEM.TOTL.ZS", "NE.EXP.GNFS.ZS", "NE.IMP.GNFS.ZS", "SI.POV.GINI"],
-  sociedade: ["SP.POP.TOTL", "HDI", "SP.DYN.LE00.IN", "SP.DYN.TFRT.IN", "SP.URB.TOTL.IN.ZS", "EN.POP.DNST", "IT.NET.USER.ZS", "EG.ELC.ACCS.ZS"],
+  sociedade: ["POP_OFICIAL", "SP.POP.TOTL", "HDI", "SP.DYN.LE00.IN", "SP.DYN.TFRT.IN", "SP.URB.TOTL.IN.ZS", "EN.POP.DNST", "IT.NET.USER.ZS", "EG.ELC.ACCS.ZS"],
   militar: ["MS.MIL.XPND.GD.ZS", "MS.MIL.XPND.CD", "MS.MIL.TOTL.P1"],
   territorio: ["AG.SRF.TOTL.K2", "AG.LND.FRST.ZS", "AG.LND.ARBL.ZS", "EG.ELC.RNEW.ZS"],
 };
@@ -74,18 +75,28 @@ export class Painel {
   /** Redesenha (ex.: quando o mês do jogo muda e o ambiente do ponto muda). */
   atualizar() { if (this.aberto && this.aba === "territorio") this.render(); }
 
+  /** Linha de fonte: órgão oficial do país (com link) quando houver; senão a fonte compiladora. */
+  private origem(x: Valor<unknown>): string {
+    const quem = x.org ?? x.fonte.org ?? x.fonte.nome;
+    const dom = x.ref ? (() => { try { return new URL(x.ref).hostname.replace(/^www\./, ""); } catch { return ""; } })() : "";
+    const link = x.ref ? ` · <a href="${esc(x.ref)}" target="_blank" rel="noopener">${esc(dom || "referência")}</a>` : "";
+    const via = x.org && x.org !== x.fonte.nome ? ` · via ${esc(x.fonte.nome.split(/[(,]/)[0].trim())}` : "";
+    return `${x.oficial ? '<span class="oficial">oficial</span> ' : ""}${esc(quem)}${x.ano ? " · " + esc(x.ano) : ""}${link}${via}`;
+  }
+
   private linha(codigo: string): string {
     const nome = this.mundo.indicadores[codigo]?.nome ?? codigo;
     const x = this.api.indicador(this.pais!, codigo);
     if (!x) return `<div class="dado semdado"><span>${esc(nome)}</span><b>sem dado</b></div>`;
     this.usadas.add(x.fonte.id);
-    return `<div class="dado"><span>${esc(nome)}</span><b>${formatar(codigo, x.v)}</b><em>${esc(x.fonte.org ?? x.fonte.nome)}${x.ano ? " · " + x.ano : ""}</em></div>`;
+    return `<div class="dado"><span>${esc(nome)}</span><b>${formatar(codigo, x.v)}</b><em>${this.origem(x)}</em></div>`;
   }
   private texto(codigo: string): string {
     const x = this.api.texto(this.pais!, codigo);
     if (!x) return "";
     this.usadas.add(x.fonte.id);
-    return `<div class="dado"><span>${esc(NOMES_TEXTO[codigo] ?? codigo.replace(/_/g, " "))}</span><b>${esc(x.v)}</b><em>${esc(x.fonte.org ?? x.fonte.nome)}</em></div>`;
+    const rotulo = this.mundo.indicadores[codigo]?.nome ?? NOMES_TEXTO[codigo] ?? codigo.replace(/_/g, " ");
+    return `<div class="dado"><span>${esc(rotulo)}</span><b${x.idioma && x.idioma !== "pt" ? ` lang="${esc(x.idioma)}"` : ""}>${esc(x.v)}</b><em>${this.origem(x)}</em></div>`;
   }
   private destaque(codigo: string, rotulo: string): string {
     const x = this.api.indicador(this.pais!, codigo);
@@ -103,7 +114,8 @@ export class Painel {
     const prov = this.api.provincia(this.prov);
     const TIPOS: Record<string, string> = { "Sovereign country": "País soberano", Country: "País", Dependency: "Dependência", Disputed: "Território disputado", Indeterminate: "Status indeterminado", Lease: "Território arrendado", "Sovereignty": "País" };
     // "de X" só para dependências e arrendamentos (nunca para territórios disputados ou países soberanos)
-    const dependente = p.tipo === "Dependency" || p.tipo === "Lease";
+    const tipoEn = p.tipo_en ?? p.tipo;
+    const dependente = tipoEn === "Dependency" || tipoEn === "Lease";
     const sob = dependente && p.soberano && p.soberano !== this.pais ? (this.mundo.paises[p.soberano]?.n ?? p.soberano) : "";
     $("pSub").textContent = [TIPOS[p.tipo ?? ""] ?? p.tipo, sob ? `de ${sob}` : "", prov ? `província: ${prov.n}` : ""].filter(Boolean).join(" · ");
     document.querySelectorAll<HTMLButtonElement>("#pAbas button").forEach((b) => b.classList.toggle("on", b.dataset.a === this.aba));
@@ -112,7 +124,7 @@ export class Painel {
     if (this.aba === "geral") {
       h += `<div class="destaques">${this.destaque("SP.POP.TOTL", "População")}${this.destaque("NY.GDP.MKTP.CD", "PIB")}${this.destaque("HDI", "IDH")}</div>`;
       const textos = Object.keys(p.dados?.texto ?? {});
-      const ordem = ["capital", "governo", "chefe_estado", "chefe_de_estado", "idiomas", "independencia", "regiao", "renda"];
+      const ordem = ["capital", "governo", "chefe_estado", "chefe_de_estado", "chefe_governo", "idiomas", "moeda", "fundacao", "independencia", "regiao", "renda"];
       for (const k of [...ordem.filter((k) => textos.includes(k)), ...textos.filter((k) => !ordem.includes(k))]) h += this.texto(k);
       h += this.linha("AG.SRF.TOTL.K2");
       h += `<div class="dado"><span>Províncias controladas</span><b>${p.provinciasAtuais.length}</b></div>`;

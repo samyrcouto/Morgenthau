@@ -5,11 +5,12 @@ import { baixar, canal, camadasDoAtlas, decodificar, preencherVazios, type Image
 import { pixelDe } from "../core/geo";
 
 export interface Provincia { id: string; n: string; pais: string; tipo?: string; iso?: string; area_km2?: number; rotulo: [number, number]; bbox?: [number, number, number, number] }
-export interface PaisTerritorio { n: string; n_en?: string; iso2?: string | null; iso3?: string | null; soberano?: string; tipo?: string; cor?: number; rotulo: [number, number]; bbox?: [number, number, number, number]; area_km2?: number; provincias: number[] }
+export interface PaisTerritorio { n: string; n_en?: string; tipo_en?: string; iso2?: string | null; iso3?: string | null; soberano?: string; tipo?: string; cor?: number; rotulo: [number, number]; bbox?: [number, number, number, number]; area_km2?: number; provincias: number[] }
 export interface Fonte { nome: string; org?: string; url?: string; licenca?: string; citacao?: string; acesso?: string }
 export interface Fontes { fontes: Record<string, Fonte>; arquivos: Record<string, { fontes: string[]; processo?: string }> }
-export interface Campo { v: number; ano?: string; f: string }
-export interface Texto { v: string; f: string }
+/** Valor com fonte. `ref` = URL da referência original; `oficial` = publicado por órgão do próprio país; `org` = órgão citado. */
+export interface Campo { v: number; ano?: string; f: string; ref?: string; oficial?: boolean; org?: string }
+export interface Texto { v: string; f: string; ref?: string; oficial?: boolean; org?: string; idioma?: string; ano?: string }
 export interface DadosPais { campos?: Record<string, Campo>; texto?: Record<string, Texto> }
 export interface Indicador { nome: string; unidade?: string; fonte?: string }
 export interface Rotulo { n: string; tipo: string; lon: number; lat: number; r?: number }

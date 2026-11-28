@@ -165,3 +165,9 @@ h1, h2, h3 { font-family: var(--titulo); letter-spacing: .06em; text-transform: 
 }
 [hidden] { display: none !important; }
 @media (max-width: 440px) { .marca { display: none; } .relogio { margin-left: 0; } }
+.grupos .g { margin: 6px 0 8px; }
+.grupos .g small { display: block; font: 600 11px var(--titulo); letter-spacing: .08em; text-transform: uppercase; color: var(--mudo); margin-bottom: 3px; }
+.grupos .g > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.grupos span { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 6px 2px 3px; border: 1px solid var(--linha); border-radius: 4px; cursor: help; }
+.grupos i { width: 12px; height: 12px; border-radius: 2px; }
+.oficial { display: inline-block; padding: 0 4px; border-radius: 3px; background: rgba(111,180,232,.18); color: var(--azul); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 9px; }
