@@ -1,30 +1,39 @@
 # Morgenthau: guia para agentes
 
-Jogo de estratégia geopolítica. Fase atual: **simulação da Terra 1:1** (ver README.md).
+Jogo de grande estratégia geopolítica num planeta Terra feito de dados reais.
+Leia `docs/ESCOPO.md` (visão, pilares, marcos), `docs/DADOS.md` (formatos) e `docs/API.md`.
+
+## Princípios
+- **É um jogo, não um visualizador de mapas.** Não usar Cesium, Google Earth nem fotos de satélite como textura.
+  O visual vem dos nossos shaders, alimentados por dados reais.
+- **Dado real, com fonte.** Todo número mostrado vem de `public/assets/` e tem fonte, ano e licença em `fontes.json`.
+  Nunca inventar valor; mostrar "sem dado".
+- **Licença.** Só versionar dados que podem ser redistribuídos (domínio público, NASA, CC BY).
+  Exemplo: o WorldClim proíbe redistribuição e por isso não é usado.
+- **Roda sem internet.** O jogo só lê `public/assets/`. Acesso à internet é opcional (`GameAPI.aoVivo*`).
 
 ## Convenções
-- Toda a interface, os comentários e os commits são em **português do Brasil**.
-- TypeScript estrito. O módulo `src/geo/*` é puro (sem Cesium e sem DOM) para rodar nos testes em Node.
-- As versões das dependências são fixas (sem `^`). Atualize o Cesium de propósito e teste visualmente.
-- Coordenadas: graus decimais `[lon, lat]` (ordem GeoJSON). Medidas em metros no elipsoide WGS84 do Cesium.
-- Exatidão primeiro. Toda mudança em dados de fronteira precisa manter `npm test` verde, e um caso novo vira teste em `tests/`.
+- Interface, comentários, commits e documentação em **português do Brasil**.
+- TypeScript estrito; versões de dependências fixas (sem `^`).
+- Planeta de raio 1, norte em +Y, `lonLatParaVetor` em `src/core/geo.ts`. Rasters na grade de `docs/DADOS.md`.
+- `src/core/` é puro (sem Three.js nem DOM) e testado em `tests/`.
+
+## Estrutura
+- `pipeline/`: Python. Baixa as fontes oficiais e gera `public/assets/`. Rodar com `npm run dados`.
+  Usa os pacotes de `pipeline/requirements.txt`; o cache fica em `.cache/`.
+- `src/dados/`: carrega e decodifica os arquivos e cria as texturas da GPU.
+- `src/render/`: cena, câmera, rótulos e rios. Os shaders ficam em `src/render/shaders/`: superfície, céu e nuvens.
+- `src/jogo/`: estado do território (província → dono) e modos de mapa.
+- `src/api/`: `GameAPI`.
+- `src/ui/`: HUD, painel do país e estilos.
 
 ## Comandos
 - `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`.
-- `npm run data:countries` e `npm run data:hd` regeneram `public/data/`. Esses arquivos são versionados.
+- `npm run build:preview` gera `dist-preview/`, que é publicado como preview.
 
-## Arquitetura das fronteiras
-- Zoom distante: Natural Earth 1:10m (`countries.topo.json`, carregado inteiro).
-- Zoom próximo: geoBoundaries CGAZ em ladrilhos de 10° (`public/data/hd/c_COL_ROW.json`).
-  Cada trecho de arco guarda o grupo à esquerda e à direita.
-  "Em que país estou" é um raio para leste: o primeiro cruzamento decide, sem carregar polígonos inteiros.
-- O desenho é uma `ImageryLayer` (`globe/overlay.ts`) rasterizada sob demanda.
-  As linhas acompanham o relevo e não disputam profundidade com o globo.
-
-## Preview (obrigatório a cada mudança)
-- O README tem o link fixo do preview: <https://claude.ai/artifact/DQqhBDG4rgSuHtPcueeVNt>. Ele não muda.
-- Depois de cada mudança visível no projeto, rode `npm run build:preview` e republique `dist-preview/index.html`
-  nesse mesmo artifact (passando a URL acima), enviando os arquivos novos ou alterados de `dist-preview/`.
-  Os arquivos que não forem reenviados continuam publicados.
-- O preview bloqueia sites externos: tudo o que ele usa precisa estar dentro de `dist-preview/`.
-  Recursos da internet (imagens de satélite, Banco Mundial) ficam desativados no modo `offline`.
+## Preview (obrigatório a cada mudança visível)
+- Link fixo no README: <https://claude.ai/artifact/DQqhBDG4rgSuHtPcueeVNt>.
+- Depois de cada mudança visível, rode `npm run build:preview` e republique `dist-preview/index.html` nesse mesmo artifact,
+  passando a URL e enviando os arquivos novos ou alterados de `dist-preview/`.
+  Arquivos que não forem reenviados continuam publicados. Limites: 16 MB por arquivo, 64 MB e 255 arquivos por envio, 511 arquivos no total.
+- O preview bloqueia sites externos: tudo precisa estar dentro de `dist-preview/`, incluindo as fontes tipográficas.

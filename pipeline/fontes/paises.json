@@ -1,0 +1,55 @@
+{
+  "fontes": {
+    "wdi": {
+      "nome": "World Development Indicators",
+      "org": "Banco Mundial",
+      "url": "https://datacatalog.worldbank.org/search/dataset/0037712/World-Development-Indicators",
+      "licenca": "CC BY 4.0 (alguns indicadores de terceiros, como SIPRI e IISS, têm termos próprios)",
+      "citacao": "World Bank (2026). World Development Indicators. API v2 (api.worldbank.org), valor mais recente disponível por país (mrnev=1).",
+      "acesso": "2026-11-28"
+    },
+    "bm_paises": {
+      "nome": "Metadados de países e classificação por renda",
+      "org": "Banco Mundial",
+      "url": "https://api.worldbank.org/v2/country?format=json&per_page=400",
+      "licenca": "CC BY 4.0",
+      "citacao": "World Bank (2026). Country metadata and income classification, API v2.",
+      "acesso": "2026-11-28"
+    },
+    "pnud_idh": {
+      "nome": "Human Development Report 2025: índices compostos, série histórica completa",
+      "org": "PNUD (UNDP Human Development Report Office)",
+      "url": "https://hdr.undp.org/sites/default/files/2025_HDR/HDR25_Composite_indices_complete_time_series.csv",
+      "licenca": "CC BY 3.0 IGO",
+      "citacao": "UNDP (2025). Human Development Report 2025. Composite indices time series 1990–2023.",
+      "acesso": "2026-11-28"
+    },
+    "cia_factbook": {
+      "nome": "The World Factbook (espelho factbook.json)",
+      "org": "CIA (EUA)",
+      "url": "https://github.com/factbook/factbook.json/tree/144d6977b2b01ac1cbd220de754c0a005616760b",
+      "licenca": "Domínio público (governo dos EUA)",
+      "citacao": "Central Intelligence Agency. The World Factbook, dados de 2026-01-22 (última edição antes do encerramento em fevereiro de 2026), via github.com/factbook/factbook.json commit 144d6977b2b0.",
+      "acesso": "2026-11-28"
+    }
+  },
+  "arquivos": {
+    "dados/paises_dados.json": {
+      "fontes": [
+        "wdi",
+        "bm_paises",
+        "pnud_idh",
+        "cia_factbook",
+        "naturalearth"
+      ],
+      "processo": "chave ADM0_A3 do Natural Earth; Banco Mundial casado por ISO_A3_EH (XKX→KOS; Ilhas do Canal sem par); WDI valor mais recente (mrnev=1) com o ano; IDH = último ano não vazio da série do PNUD; Factbook casado por NAME_CIAWF/FIPS_10 + exceções, texto sem HTML e sem tradução"
+    },
+    "dados/indicadores.json": {
+      "fontes": [
+        "wdi",
+        "pnud_idh"
+      ],
+      "processo": "nome e unidade em português escritos à mão; nome_en e origem vêm dos metadados da API"
+    }
+  }
+}

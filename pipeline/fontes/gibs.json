@@ -1,0 +1,124 @@
+{
+  "fontes": {
+    "nasa_gibs": {
+      "nome": "NASA Global Imagery Browse Services (GIBS), WMTS EPSG:4326 'best'",
+      "org": "NASA ESDIS",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml",
+      "licenca": "Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; pede-se atribuição à NASA e citação do produto",
+      "citacao": "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). Paletas: https://gibs.earthdata.nasa.gov/colormaps/v1.3/",
+      "acesso": "2026-11-28"
+    },
+    "modis_mcd12q1": {
+      "nome": "MODIS/Terra+Aqua Land Cover Type Yearly L3 Global 500m SIN Grid V061 (MCD12Q1), esquema IGBP",
+      "org": "NASA LP DAAC (USGS EROS)",
+      "url": "https://doi.org/10.5067/MODIS/MCD12Q1.061",
+      "licenca": "Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; pede-se atribuição à NASA e citação do produto",
+      "citacao": "Friedl, M., Sulla-Menashe, D. (2022). MODIS/Terra+Aqua Land Cover Type Yearly L3 Global 500m SIN Grid V061. NASA EOSDIS Land Processes DAAC. doi:10.5067/MODIS/MCD12Q1.061",
+      "acesso": "2026-11-28"
+    },
+    "modis_mod13a3": {
+      "nome": "MODIS/Terra Vegetation Indices Monthly L3 Global 1km SIN Grid V061 (MOD13A3), NDVI",
+      "org": "NASA LP DAAC (USGS EROS)",
+      "url": "https://doi.org/10.5067/MODIS/MOD13A3.061",
+      "licenca": "Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; pede-se atribuição à NASA e citação do produto",
+      "citacao": "Didan, K. (2021). MODIS/Terra Vegetation Indices Monthly L3 Global 1km SIN Grid V061. NASA EOSDIS Land Processes DAAC. doi:10.5067/MODIS/MOD13A3.061",
+      "acesso": "2026-11-28"
+    },
+    "modis_mod10cm": {
+      "nome": "MODIS/Terra Snow Cover Monthly L3 Global 0.05Deg CMG, Version 61 (MOD10CM)",
+      "org": "NASA NSIDC DAAC",
+      "url": "https://doi.org/10.5067/MODIS/MOD10CM.061",
+      "licenca": "Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; pede-se atribuição à NASA e citação do produto",
+      "citacao": "Hall, D. K., Riggs, G. A. (2021). MODIS/Terra Snow Cover Monthly L3 Global 0.05Deg CMG, Version 61. NASA National Snow and Ice Data Center DAAC. doi:10.5067/MODIS/MOD10CM.061",
+      "acesso": "2026-11-28"
+    },
+    "modis_terra_sst_9km": {
+      "nome": "MODIS Terra Level 3 SST Thermal IR Monthly 9km, Daytime e Nighttime, V2019.0",
+      "org": "NASA OBPG / PO.DAAC",
+      "url": "https://doi.org/10.5067/MODST-MO9D9",
+      "licenca": "Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; pede-se atribuição à NASA e citação do produto",
+      "citacao": "NASA Ocean Biology Processing Group (2020). MODIS Terra Level 3 SST Thermal IR Monthly 9km Daytime V2019.0. PO.DAAC. doi:10.5067/MODST-MO9D9; Nighttime: doi:10.5067/MODST-MO9N9",
+      "acesso": "2026-11-28"
+    },
+    "ghrsst_mur": {
+      "nome": "GHRSST Level 4 MUR Global Foundation Sea Surface Temperature Analysis v4.1 (sea_ice_fraction)",
+      "org": "NASA JPL / PO.DAAC (gelo marinho de origem EUMETSAT OSI SAF)",
+      "url": "https://doi.org/10.5067/GHGMR-4FJ04",
+      "licenca": "Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; pede-se atribuição à NASA e citação do produto",
+      "citacao": "JPL MUR MEaSUREs Project (2015). GHRSST Level 4 MUR Global Foundation Sea Surface Temperature Analysis (v4.1). PO.DAAC. doi:10.5067/GHGMR-4FJ04",
+      "acesso": "2026-11-28"
+    },
+    "modis_mod06": {
+      "nome": "MODIS/Terra Clouds 5-Min L2 Swath 1km and 5km (MOD06_L2) C6.1, fração de nuvens",
+      "org": "NASA LAADS DAAC (MODIS Atmosphere Team)",
+      "url": "https://doi.org/10.5067/MODIS/MOD06_L2.061",
+      "licenca": "Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; pede-se atribuição à NASA e citação do produto",
+      "citacao": "Platnick, S., et al. (2017). MODIS Atmosphere L2 Cloud Product (06_L2). NASA MODIS Adaptive Processing System, Goddard Space Flight Center. doi:10.5067/MODIS/MOD06_L2.061",
+      "acesso": "2026-11-28"
+    },
+    "nasa_black_marble": {
+      "nome": "Black Marble 2016, luzes noturnas (VIIRS Day/Night Band, Suomi NPP), camada só de luzes",
+      "org": "NASA Earth Observatory / NASA GSFC",
+      "url": "https://earthobservatory.nasa.gov/features/NightLights",
+      "licenca": "Dados da NASA (EOSDIS): uso livre e aberto, sem restrição; pede-se atribuição à NASA e citação do produto",
+      "citacao": "Román, M. O., et al. (2018). NASA's Black Marble nighttime lights product suite. Remote Sensing of Environment 210, 113–143. doi:10.1016/j.rse.2018.03.017. Imagem: NASA Earth Observatory, Black Marble 2016",
+      "acesso": "2026-11-28"
+    }
+  },
+  "arquivos": {
+    "vegetacao/cobertura.png": {
+      "fontes": [
+        "modis_mcd12q1",
+        "nasa_gibs"
+      ],
+      "datas": [
+        "2024"
+      ],
+      "processo": "GIBS MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual, ano 2024 (o mais recente), ladrilhos WMTS do nível 6 (0,0088°) decodificados pelo índice da paleta e pelo colormap oficial MODIS_IGBP_Land_Cover_Type (v1.3); classe majoritária das amostras (~32) de cada célula de 0,05° (como no MCD12C1). O GIBS junta as classes 0 e 17 (água) numa cor só: saída 0 = água. Não classificado (255 no produto) não vota; células sem classe recebem a do vizinho mais próximo (0.0 % das células)."
+    },
+    "vegetacao/ndvi_mensal.png": {
+      "fontes": [
+        "modis_mod13a3",
+        "modis_mcd12q1",
+        "nasa_gibs"
+      ],
+      "datas": [
+        "2023-01-01",
+        "2023-02-01",
+        "2023-03-01",
+        "2023-04-01",
+        "2023-05-01",
+        "2023-06-01",
+        "2023-07-01",
+        "2023-08-01",
+        "2023-09-01",
+        "2023-10-01",
+        "2023-11-01",
+        "2023-12-01"
+      ],
+      "processo": "GIBS MODIS_Terra_L3_NDVI_Monthly, 12 meses de 2023 (composições mensais do dia 1), nível 4 (0,035°); paleta MODIS_L3_NDVI invertida para o centro de cada intervalo, negativos → 0; média das amostras de terra (máscara IGBP de 0,05°) em cada célula de 0,2°. Água (≥ 50 % de água IGBP) = 255. Lacunas de terra (noite polar, nuvens): vizinho mais próximo até 2 células, depois o mês mais próximo com dado no mesmo pixel, depois gelo permanente (IGBP 15) sem dado = 0, depois vizinho mais próximo. Células preenchidas (% de terra × meses): {'lacunas_antes_do_preenchimento': 30.61, 'vizinho_ate_2_celulas': 0.132, 'mes_mais_proximo': 2.044, 'valor_fixo': 28.434, 'vizinho_sem_limite': 0.0}."
+    },
+    "vegetacao/neve_mensal.png": {
+      "fontes": [
+        "modis_mod10cm",
+        "modis_mcd12q1",
+        "nasa_gibs"
+      ],
+      "datas": [
+        "2023-01-01",
+        "2023-02-01",
+        "2023-03-01",
+        "2023-04-01",
+        "2023-05-01",
+        "2023-06-01",
+        "2023-07-01",
+        "2023-08-01",
+        "2023-09-01",
+        "2023-10-01",
+        "2023-11-01",
+        "2023-12-01"
+      ],
+      "processo": "GIBS MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct, 12 meses de 2023, nível 3 (0,07°); paleta MODIS_NDSI_Snow_Cover invertida (0–100 %; classes de noite, nuvem, água e sem dado = sem dado); média das amostras válidas em cada célula de 0,25°. Oceano e lagos (≥ 50 % de água IGBP) = 255. Lacunas de terra: vizinho mais próximo até 2 células, depois o mês mais próximo com dado no mesmo pixel, depois vizinho mais próximo. Células preenchidas: {'lacunas_antes_do_preenchimento': 3.027, 'vizinho_ate_2_celulas': 0.428, 'mes_mais_proximo': 2.468, 'vizinho_sem_limite': 0.132}."
+    }
+  }
+}

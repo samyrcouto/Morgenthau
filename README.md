@@ -1,84 +1,87 @@
 # Morgenthau
 
-Jogo de estratégia geopolítica. **Fase 1: simulação da Terra em escala 1:1.**
+Jogo de grande estratégia geopolítica num planeta Terra feito de **dados reais**.
 
-## 🌍 Ver o projeto (sem instalar nada)
+## 🌍 Ver o jogo (sem instalar nada)
 
 **[Abrir o preview →](https://claude.ai/artifact/DQqhBDG4rgSuHtPcueeVNt)**
 
 O preview é atualizado neste mesmo link a cada mudança no projeto.
 O link é privado: para outra pessoa abrir, use o botão "Compartilhar" da página.
-Ele roda sem acesso à internet, então usa o mapa Natural Earth II no lugar das fotos de satélite e não tem luzes noturnas nem dados do Banco Mundial.
 
-Versão completa, com fotos de satélite e dados: <https://samyrcouto.github.io/Morgenthau/>.
-Fica no ar depois de ativar **Settings → Pages → Source: GitHub Actions** neste repositório.
+Também pode ser publicado no GitHub Pages: <https://samyrcouto.github.io/Morgenthau/>.
+Para isso, ative **Settings → Pages → Source: GitHub Actions** neste repositório.
 
-O globo usa o elipsoide **WGS84** em tamanho real (raio equatorial 6 378 137 m, achatamento 1/298,257223563).
-Sol e Lua ficam nas posições reais das efemérides, e a Terra gira pelos modelos IAU 2006.
-As fronteiras são vetoriais e têm duas resoluções.
+## O que é
 
-## Rodar
+- **Fase atual: M1 · O Mundo.** O escopo completo está em [`docs/ESCOPO.md`](docs/ESCOPO.md).
+- **O planeta é desenhado por um motor próprio** (TypeScript, Three.js e shaders GLSL nossos).
+  Não é Google Earth nem Cesium, e não usa fotos de satélite.
+  Atmosfera, clima, oceano, relevo, vegetação e território são calculados a partir de dados científicos e oficiais, e mudam com o calendário do jogo.
+
+| Atributo | Como funciona | Dados reais |
+| --- | --- | --- |
+| Atmosfera | Espalhamento de luz Rayleigh e Mie calculado no shader: céu azul, pôr do sol, halo | — |
+| Clima real | Temperatura e chuva de cada mês, e zonas de Köppen calculadas delas | NASA GLDAS (climatologia de 10 anos) |
+| Nuvens | Cobertura de nuvens do mês; forma animada e levada pelos ventos reais (alísios, ventos de oeste) | NASA MODIS |
+| Oceano | Cor pela profundidade, temperatura da superfície, gelo marinho, brilho do Sol e ondas | NOAA ETOPO 2022, MODIS SST, GHRSST |
+| Relevo | Altitude e fundo do mar com exagero ajustável e sombreamento | NOAA ETOPO 2022 |
+| Vegetação | Bioma, verdor mês a mês (as estações mudam a cor) e neve do mês | MODIS IGBP, NDVI e neve |
+| Textura | Cor do terreno calculada dos dados (bioma, verdor, rocha, neve, areia) e detalhe procedural | — |
+| Mapas | 8 modos: físico, político, relevo, clima, temperatura, chuva, vegetação, oceano | — |
+| Território | 4.606 províncias reais, cada uma com um dono; as fronteiras são desenhadas a partir da posse | Natural Earth 1:10m |
+| Dados dos países | Economia, sociedade, militar e governo, com fonte e ano em cada número | Banco Mundial, PNUD (IDH), CIA World Factbook |
+| API | `GameAPI`: países, províncias, posse e ambiente em qualquer ponto, sempre com a fonte ([`docs/API.md`](docs/API.md)) | — |
+
+## Como jogar
+
+| Ação | Comando |
+| --- | --- |
+| Mover o mapa | Arrastar, ou `W A S D` / setas |
+| Zoom | Roda do mouse ou `Q` / `E` |
+| Aproximar de um ponto | Duplo clique |
+| Selecionar país e província | Clique |
+| Modos de mapa | `1` a `8` |
+| Pausar | `Espaço` |
+| Velocidade | `+` / `−` |
+| Ajuda e lista de fontes | `H` |
+
+## Desenvolvimento
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm test           # testes de exatidão das fronteiras e geodésia
-npm run build      # gera dist/ (site estático)
-npm run build:preview  # gera dist-preview/: versão autocontida, que roda sem acesso à internet
+npm run dev     # http://localhost:5173
+npm test
+npm run build
 ```
 
-Opcional: copie `.env.example` para `.env` e preencha `VITE_CESIUM_ION_TOKEN`. O token é gratuito em <https://ion.cesium.com/tokens>.
-Ele ativa o **relevo 3D mundial** e a imagem Bing.
+Para regenerar os dados a partir das fontes oficiais (Python 3, pacotes em `pipeline/requirements.txt`):
 
-## O que já existe (Fase 1)
-
-| Área | Implementação |
-| --- | --- |
-| Motor do globo | [CesiumJS](https://cesium.com/platform/cesiumjs/) 1.147: WGS84 1:1, precisão dupla, ladrilhos sob demanda |
-| Imagens | Esri World Imagery (até ~0,5 m/pixel), NASA Black Marble (a Terra inteira à noite), Bing (com token) |
-| Dia e noite | Iluminação pela posição real do Sol, atmosfera dinâmica e luzes das cidades (NASA Black Marble) |
-| Sol e Lua | Efemérides Simon 1994. O painel mostra o ponto subsolar, a fase e a distância da Lua |
-| Tempo | Relógio e linha do tempo: tempo real, acelerado ou ao contrário |
-| Fronteiras (zoom distante) | Natural Earth 1:10m, 258 países e territórios, nomes em português |
-| Fronteiras (zoom próximo) | geoBoundaries **CGAZ** (±15 m), carregado por ladrilho de 10°. Áreas disputadas aparecem tracejadas |
-| País no ponto | Raio para leste na topologia de alta resolução, exato na resolução dos dados |
-| Medição | Distância geodésica no elipsoide e azimute inicial |
-| Referencial | Terra fixa (padrão) ou inercial (ICRF, câmera parada em relação às estrelas) |
-| Dados | Indicadores do Banco Mundial: população, PIB, gasto militar, efetivo militar etc. |
-
-### Exatidão das fronteiras
-
-A suíte `tests/` testa cidades vizinhas separadas por fronteiras de poucos quilômetros: Foz do Iguaçu, Ciudad del Este e Puerto Iguazú; Vaticano e Roma; Basileia e Saint-Louis; Mônaco.
-
-| Dados | Acertos |
-| --- | --- |
-| Natural Earth 1:110m (versão anterior) | 12/20 |
-| Natural Earth 1:10m | 18/20 |
-| geoBoundaries CGAZ (alta resolução) | **20/20** |
+```bash
+npm run dados
+```
 
 ## Estrutura
 
 ```
-src/
-  main.ts              interface e interação
-  globe/viewer.ts      criação do globo (imagens, luz, Sol, Lua, referencial inercial, relevo)
-  globe/overlay.ts     camada vetorial rasterizada por ladrilho (fronteiras, mapa político, grade)
-  globe/astro.ts       ponto subsolar, fase e distância da Lua
-  geo/countries.ts     países (Natural Earth): índice espacial, ponto-no-polígono, área geodésica
-  geo/hd.ts            fronteiras de alta resolução (CGAZ) por ladrilho
-  geo/link.ts          liga os grupos CGAZ aos países do Natural Earth
-  data/worldbank.ts    API do Banco Mundial (cache, tempo-limite, novas tentativas)
-scripts/
-  build-countries.mjs  gera public/data/countries.topo.json
-  build-hd.mjs         gera public/data/hd/ (baixa ~400 MB do CGAZ na primeira vez)
+docs/        escopo do jogo, formatos dos dados, API
+pipeline/    Python: baixa as fontes oficiais e gera public/assets/ (com fontes.json)
+public/assets/  dados do jogo (relevo, clima, vegetação, oceano, nuvens, território, países)
+src/core/    geografia e calendário/Sol (puro, testado)
+src/dados/   carregamento e texturas
+src/render/  cena, câmera, rótulos, rios e shaders (superfície, atmosfera, nuvens)
+src/jogo/    estado do território e modos de mapa
+src/api/     GameAPI
+src/ui/      interface do jogo
 ```
 
-## Dados e licenças
+## Fontes e licenças
 
+A lista completa, com citação, link, licença e data de acesso, fica em `public/assets/fontes.json` e na tela de ajuda do jogo (`H`).
+Resumo:
 - **Natural Earth**: domínio público.
-- **geoBoundaries CGAZ**: CC BY 4.0, Runfola et al. (2020), *geoBoundaries: A global database of political administrative boundaries*, PLoS ONE.
-  As áreas disputadas seguem a referência do Departamento de Estado dos EUA usada pelo CGAZ.
-- **Esri World Imagery**: o uso sem chave é para desenvolvimento e uso não comercial.
-  Para publicar o jogo comercialmente, use uma conta ArcGIS ou outra fonte de imagens.
-- **NASA GIBS** (Black Marble): domínio público.
+- **NOAA ETOPO 2022**: domínio público.
+- **NASA** (MODIS, GLDAS, VIIRS Black Marble e GIBS): uso livre, com atribuição.
 - **Banco Mundial**: CC BY 4.0.
+- **PNUD**: CC BY 3.0 IGO.
+- **CIA World Factbook**: domínio público. A última edição é de janeiro de 2026, quando a publicação foi encerrada.

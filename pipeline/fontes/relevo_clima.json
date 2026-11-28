@@ -1,0 +1,78 @@
+{
+  "fontes": {
+    "etopo2022": {
+      "nome": "ETOPO 2022 Global Relief Model (60″, superfície: topo do gelo e fundo do mar)",
+      "org": "NOAA NCEI",
+      "url": "https://www.ngdc.noaa.gov/thredds/fileServer/global/ETOPO2022/60s/60s_surface_elev_netcdf/ETOPO_2022_v1_60s_N90W180_surface.nc",
+      "licenca": "Domínio público (US Gov)",
+      "citacao": "NOAA National Centers for Environmental Information (2022). ETOPO 2022 15 Arc-Second Global Relief Model. NOAA NCEI. doi:10.25921/fd45-gt74",
+      "acesso": "2026-11-28"
+    },
+    "naturalearth": {
+      "nome": "Natural Earth 1:10m Physical (land v5.1.1, antarctic_ice_shelves_polys v4.1.0, lakes v5.0.0)",
+      "org": "Natural Earth (NACIS)",
+      "url": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/",
+      "licenca": "Domínio público",
+      "citacao": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.",
+      "acesso": "2026-11-28"
+    },
+    "gldas21": {
+      "nome": "GLDAS-2.1 Noah, mensal 0,25° (GLDAS_NOAH025_M 2.1): temperatura do ar perto da superfície e taxa de precipitação total, 2014–2023, via NASA GIBS (GLDAS_Near_Surface_Air_Temperature_Monthly, GLDAS_Surface_Total_Precipitation_Rate_Monthly)",
+      "org": "NASA GSFC Hydrological Sciences Laboratory / GES DISC; imagens NASA GIBS",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi",
+      "licenca": "Dados abertos da NASA: uso livre, sem restrição de uso ou redistribuição",
+      "citacao": "Beaudoing, H. & Rodell, M., NASA/GSFC/HSL (2020). GLDAS Noah Land Surface Model L4 monthly 0.25 x 0.25 degree V2.1. GES DISC. doi:10.5067/SXAVCZFAQLNO. Rodell, M. et al. (2004). The Global Land Data Assimilation System. Bulletin of the American Meteorological Society 85(3): 381–394. doi:10.1175/BAMS-85-3-381",
+      "acesso": "2026-11-28"
+    },
+    "merra2": {
+      "nome": "MERRA-2, médias mensais: temperatura do ar a 2 m (M2TMNXSLV) e precipitação total corrigida (M2TMNXFLX), 2014–2023, via NASA GIBS (MERRA2_2m_Air_Temperature_Monthly, MERRA2_Precipitation_Bias_Corrected_Monthly)",
+      "org": "NASA GMAO / GES DISC; imagens NASA GIBS",
+      "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi",
+      "licenca": "Dados abertos da NASA: uso livre, sem restrição de uso ou redistribuição",
+      "citacao": "Global Modeling and Assimilation Office (2015). MERRA-2 tavgM_2d_slv_Nx V5.12.4, doi:10.5067/AP1B0BA5PD2K; MERRA-2 tavgM_2d_flx_Nx V5.12.4, doi:10.5067/0JRLVL8YV2Y4. GES DISC. Gelaro, R. et al. (2017). The Modern-Era Retrospective Analysis for Research and Applications, Version 2 (MERRA-2). Journal of Climate 30: 5419–5454. doi:10.1175/JCLI-D-16-0758.1",
+      "acesso": "2026-11-28"
+    },
+    "beck2018": {
+      "nome": "Critérios Köppen-Geiger de Beck et al. (2018) (só o método; nenhum dado do mapa deles é usado)",
+      "org": "Beck et al., Scientific Data",
+      "url": "https://doi.org/10.1038/sdata.2018.214",
+      "licenca": "Artigo em acesso aberto, CC BY 4.0",
+      "citacao": "Beck, H.E., Zimmermann, N.E., McVicar, T.R., Vergopolan, N., Berg, A. & Wood, E.F. (2018). Present and future Köppen-Geiger climate classification maps at 1-km resolution. Scientific Data 5: 180214. doi:10.1038/sdata.2018.214",
+      "acesso": "2026-11-28"
+    }
+  },
+  "arquivos": {
+    "relevo/altitude.png": {
+      "fontes": [
+        "etopo2022",
+        "naturalearth"
+      ],
+      "processo": "ETOPO 2022 60″ surface (21600×10800, alturas sobre o geoide EGM2008) reduzido para 4096×2048 por média ponderada pela área da célula na esfera (sobreposição fracionária exata; peso ∝ sen φ₁ − sen φ₂). R,G = (h + 12000) / 0,5 arredondado. B = máscara de água: ne_10m_land e ne_10m_antarctic_ice_shelves_polys (255) e, por cima, ne_10m_lakes (128), rasterizados com 4×4 amostras por pixel; vence a classe com mais amostras (empate: terra > lago > oceano), o resto é 0 (oceano/mar; o Mar Cáspio fica 0, como no Natural Earth). A máscara não depende do sinal da altitude."
+    },
+    "clima/temperatura_mensal.png": {
+      "fontes": [
+        "gldas21",
+        "merra2",
+        "naturalearth"
+      ],
+      "processo": "Climatologia 2014–2023: média de cada mês do calendário nos 10 anos. As imagens mensais do NASA GIBS (WMS EPSG:4326, pedidas na grade 1024×512 em que o GIBS guarda essas camadas, 0,3516°) são decodificadas pela paleta oficial (colormaps v1.3: cada cor → centro do seu intervalo; transparente = sem dado; classes abertas nas pontas → o limite finito). Depois, média por área para 1440×720 (peso ∝ sen φ₁ − sen φ₂). Vale como terra o pixel com ≥ 50 % da área coberta pelo GLDAS, ou o pixel de terra do Natural Earth 10m (land + plataformas de gelo, 8×8 amostras) com alguma cobertura (média só da parte com dado). Terra do Natural Earth sem GLDAS (Antártida, plataformas de gelo, ilhotas) recebe a climatologia do MERRA-2 no mesmo período. O resto é 255 (oceano). Atlas 4×3: mês m na coluna m % 4, linha m // 4. Temperatura: GLDAS (classes de 0,5 K entre 220 e 320 K); MERRA-2 só nos pixels sem GLDAS (classes de 0,5 K entre 220 e 310 K; abaixo de 220 K = −53,15 °C, como no inverno do interior da Antártida, o valor gravado é esse limite e o real é mais frio). Codificação b = round(2 (t + 60)), t_C = b/2 − 60."
+    },
+    "clima/chuva_mensal.png": {
+      "fontes": [
+        "gldas21",
+        "merra2",
+        "naturalearth"
+      ],
+      "processo": "Climatologia 2014–2023: média de cada mês do calendário nos 10 anos. As imagens mensais do NASA GIBS (WMS EPSG:4326, pedidas na grade 1024×512 em que o GIBS guarda essas camadas, 0,3516°) são decodificadas pela paleta oficial (colormaps v1.3: cada cor → centro do seu intervalo; transparente = sem dado; classes abertas nas pontas → o limite finito). Depois, média por área para 1440×720 (peso ∝ sen φ₁ − sen φ₂). Vale como terra o pixel com ≥ 50 % da área coberta pelo GLDAS, ou o pixel de terra do Natural Earth 10m (land + plataformas de gelo, 8×8 amostras) com alguma cobertura (média só da parte com dado). Terra do Natural Earth sem GLDAS (Antártida, plataformas de gelo, ilhotas) recebe a climatologia do MERRA-2 no mesmo período. O resto é 255 (oceano). Atlas 4×3: mês m na coluna m % 4, linha m // 4. Chuva: taxa do GLDAS (kg m⁻² s⁻¹, classes de 1e-5) × segundos do mês de cada ano. Na classe mais baixa do GLDAS ([0, 1e-5), até ~26 mm/mês) o valor vem da precipitação corrigida do MERRA-2 do mesmo mês (classes de 1e-6), limitado a esse intervalo; acima de 5e-4 (~1300 mm/mês) fica o limite. MERRA-2 puro nos pixels sem GLDAS. Codificação b = round(5 √p) limitado a 254, p_mm = (b/5)²."
+    },
+    "clima/koppen.png": {
+      "fontes": [
+        "gldas21",
+        "merra2",
+        "beck2018",
+        "naturalearth"
+      ],
+      "processo": "Classe Köppen-Geiger 1–30 calculada em cada pixel das 12 normais de temperatura e chuva já reamostradas para 1440×720 (em ponto flutuante, antes da quantização dos atlas), pelos critérios da Tabela 2 de Beck et al. (2018): B tem precedência sobre as demais classes; verão = semestre mais quente entre abr–set e out–mar; limite C/D em 0 °C; s e w mutuamente exclusivos (s quando chove mais no inverno do que no verão). Mesma máscara de terra dos atlas de clima; 0 = oceano."
+    }
+  }
+}

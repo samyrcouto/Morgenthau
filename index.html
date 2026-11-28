@@ -3,65 +3,96 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#02040a" />
-  <meta name="description" content="Morgenthau — Fase 1: simulação da Terra 1:1 (WGS84) com fronteiras exatas, Sol e Lua reais." />
-  <title>Morgenthau — Terra 1:1</title>
-  <script>
-    // CesiumJS carrega Workers/Assets a partir desta pasta (copiada no build)
-    window.CESIUM_BASE_URL = window.CESIUM_BASE_URL || new URL("./cesium/", location.href).href;
-  </script>
+  <meta name="theme-color" content="#05070c" />
+  <meta name="description" content="Morgenthau — jogo de grande estratégia geopolítica num planeta Terra feito de dados reais." />
+  <title>Morgenthau</title>
 </head>
 <body>
-  <div id="globe"></div>
+  <div id="jogo"></div>
+  <div id="rotulos"></div>
 
-  <div id="load"><i></i><div id="loadMsg">Carregando a Terra…</div></div>
-
-  <header id="brand">
-    <b>MORGENTHAU</b><span>Fase 1 · Terra 1:1 (WGS84)</span>
+  <header id="topo">
+    <div class="marca"><b>MORGENTHAU</b><span>Fase 1 · O Mundo</span></div>
+    <div class="relogio">
+      <button id="bPausa" class="icone" title="Pausar / continuar (Espaço)">⏸</button>
+      <div id="velocidades" title="Velocidade (+ / −)"></div>
+      <div class="data"><b id="data">—</b><span id="hora">—</span></div>
+    </div>
+    <div class="estacoes" id="estacoes"></div>
+    <div class="acoes">
+      <button id="bOpcoes" class="icone" title="Opções">⚙</button>
+      <button id="bAjuda" class="icone" title="Ajuda e fontes (H)">?</button>
+    </div>
   </header>
 
-  <aside id="side" class="card">
-    <div class="search">
-      <input id="q" class="in" placeholder="🔎 Buscar país…" autocomplete="off" aria-label="Buscar país" />
-      <ul id="sugg" role="listbox" hidden></ul>
+  <aside id="painel" class="vidro" hidden>
+    <div class="cab">
+      <div class="bandeira" id="pBandeira"></div>
+      <div><h1 id="pNome">—</h1><div class="sub" id="pSub"></div></div>
+      <button class="fechar" id="pFechar" title="Fechar (Esc)">✕</button>
     </div>
-    <div id="status" class="mut"></div>
-    <div id="card"></div>
+    <nav class="abas" id="pAbas"></nav>
+    <div class="conteudo" id="pConteudo"></div>
   </aside>
 
-  <details id="panel" class="card" open>
-    <summary>Painel</summary>
-    <div class="body">
-      <div id="info"></div>
+  <aside id="lado" class="vidro">
+    <h2 id="lModo">—</h2>
+    <p class="desc" id="lDesc"></p>
+    <div id="lLegenda"></div>
+    <div class="fonte" id="lFonte"></div>
+  </aside>
 
-      <h2>Tempo</h2>
-      <div class="row" id="speeds"></div>
-      <div class="row"><button id="now">Agora</button><button id="pause">⏸ Pausar</button></div>
-
-      <h2>Imagem de satélite</h2>
-      <div class="row" id="bases"></div>
-
-      <h2>Camadas</h2>
-      <div class="row">
-        <button id="tBorders" class="on">Fronteiras</button>
-        <button id="tCoasts">Litoral</button>
-        <button id="tPolitical">Mapa político</button>
-        <button id="tLabels" class="on">Nomes</button>
-        <button id="tGrid">Grade</button>
-        <button id="tNight" class="on">Luzes noturnas</button>
-        <button id="tTerrain" title="Requer token do Cesium ion">Relevo 3D</button>
-      </div>
-
-      <h2>Câmera e ferramentas</h2>
-      <div class="row">
-        <button id="tInertial" title="Câmera parada em relação às estrelas; a Terra gira por baixo">Referencial inercial</button>
-        <button id="tMeasure">📏 Medir distância</button>
-      </div>
-      <div id="measure" class="mut"></div>
+  <div id="opcoes" class="vidro" hidden>
+    <h2>Opções</h2>
+    <label class="linha">Exagero do relevo <output id="oExageroV">25×</output></label>
+    <input type="range" id="oExagero" min="1" max="60" step="1" value="25" />
+    <div class="chaves">
+      <label><input type="checkbox" id="oNuvens" checked /> Nuvens</label>
+      <label><input type="checkbox" id="oFronteiras" checked /> Fronteiras</label>
+      <label><input type="checkbox" id="oProvincias" checked /> Províncias</label>
+      <label><input type="checkbox" id="oRotulos" checked /> Nomes</label>
+      <label><input type="checkbox" id="oCidades" checked /> Cidades</label>
+      <label><input type="checkbox" id="oRios" checked /> Rios</label>
     </div>
-  </details>
+    <label class="linha">Qualidade</label>
+    <div class="seg" id="oQualidade"><button data-q="0">Baixa</button><button data-q="1">Média</button><button data-q="2">Alta</button></div>
+  </div>
 
-  <div id="tip"></div>
+  <nav id="modos"></nav>
+  <div id="dica"></div>
+
+  <dialog id="ajuda" class="vidro">
+    <h2>Morgenthau · como jogar</h2>
+    <div class="cols">
+      <div>
+        <h3>Controles</h3>
+        <ul>
+          <li><kbd>Arrastar</kbd> mover o mapa · <kbd>Roda</kbd> zoom · <kbd>Duplo clique</kbd> aproximar</li>
+          <li><kbd>W A S D</kbd> / setas mover · <kbd>Q</kbd> <kbd>E</kbd> zoom</li>
+          <li><kbd>Clique</kbd> selecionar país e província</li>
+          <li><kbd>1</kbd>–<kbd>8</kbd> modos de mapa</li>
+          <li><kbd>Espaço</kbd> pausar · <kbd>+</kbd> <kbd>−</kbd> velocidade</li>
+          <li><kbd>Esc</kbd> fechar · <kbd>H</kbd> esta ajuda</li>
+        </ul>
+        <h3>O que é real</h3>
+        <p>Relevo, oceano, clima, vegetação, neve, gelo, nuvens, luzes noturnas, fronteiras e números dos países vêm de dados científicos e oficiais.
+           As cores do terreno são calculadas desses dados: não há fotos de satélite. Cada número no painel do país mostra a fonte e o ano.</p>
+      </div>
+      <div>
+        <h3>Fontes dos dados</h3>
+        <div id="ajudaFontes" class="fontes"></div>
+      </div>
+    </div>
+    <form method="dialog"><button>Fechar</button></form>
+  </dialog>
+
+  <div id="carregando">
+    <div class="logo">MORGENTHAU</div>
+    <div class="lema">“A política internacional, como toda política, é uma luta pelo poder.”</div>
+    <div class="barra"><i id="cBarra"></i></div>
+    <div id="cItem">Preparando…</div>
+    <div id="cAvisos"></div>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
