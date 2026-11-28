@@ -3,7 +3,7 @@
 import * as Cesium from "cesium";
 import { astro } from "./astro";
 
-export type BaseImagery = "esri" | "nasa" | "bing" | "natural";
+export type BaseImagery = "esri" | "blackmarble" | "bing" | "natural";
 
 /** Build autocontido (preview): nada é buscado fora do próprio site. */
 export const OFFLINE = import.meta.env.VITE_OFFLINE === "1";
@@ -19,13 +19,6 @@ function esri() {
     credit: new Cesium.Credit("Imagens: Esri, Maxar, Earthstar Geographics e comunidade GIS"),
   });
 }
-function nasaBlueMarble() {
-  return new Cesium.UrlTemplateImageryProvider({
-    url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg",
-    maximumLevel: 8,
-    credit: new Cesium.Credit("Imagens: NASA Blue Marble (GIBS)"),
-  });
-}
 function naturalEarthII() {
   // imagens Natural Earth II que vêm junto com o Cesium (funcionam sem internet)
   return Cesium.ImageryLayer.fromProviderAsync(
@@ -37,7 +30,7 @@ function nasaBlackMarble() {
   return new Cesium.UrlTemplateImageryProvider({
     url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
     maximumLevel: 8,
-    credit: new Cesium.Credit("Luzes noturnas: NASA Black Marble (GIBS)"),
+    credit: new Cesium.Credit("Imagens noturnas: NASA Black Marble (GIBS)"),
   });
 }
 
@@ -122,7 +115,15 @@ export function createGlobe(container: HTMLElement): Globe {
     let layer: Cesium.ImageryLayer;
     if (b === "natural") layer = naturalEarthII();
     else if (b === "bing" && hasIon) layer = Cesium.ImageryLayer.fromProviderAsync(Cesium.IonImageryProvider.fromAssetId(2), {});
-    else layer = new Cesium.ImageryLayer(b === "nasa" ? nasaBlueMarble() : esri(), {});
+    else if (b === "blackmarble") layer = new Cesium.ImageryLayer(nasaBlackMarble(), { brightness: 1.4 });
+    else layer = new Cesium.ImageryLayer(esri(), {});
+    // Black Marble já é a Terra inteira à noite: sem sombreamento solar, as luzes aparecem no globo todo
+    // (com a iluminação desligada, a camada de luzes noturnas, que só aparece no lado escuro, some sozinha)
+    const night = b === "blackmarble";
+    globe.enableLighting = !night;
+    // oceanos pretos como na imagem original: sem névoa azul e com fundo preto (esconde a emenda em 180°)
+    globe.showGroundAtmosphere = !night;
+    globe.baseColor = night ? Cesium.Color.BLACK : Cesium.Color.BLUE;
     layers.add(layer, 0);
     layers.remove(old, true);
   }

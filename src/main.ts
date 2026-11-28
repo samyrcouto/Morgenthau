@@ -263,8 +263,8 @@ function start(db: CountryDB) {
 
   // ---------------- imagem base ----------------
   const BASES: [BaseImagery, string, boolean][] = OFFLINE
-    ? [["natural", "Natural Earth II", true], ["esri", "Esri (alta resolução)", false], ["nasa", "NASA Blue Marble", false]]
-    : [["esri", "Esri (alta resolução)", true], ["nasa", "NASA Blue Marble", true], ["bing", "Bing (ion)", hasIon]];
+    ? [["natural", "Natural Earth II", true], ["esri", "Esri (alta resolução)", false], ["blackmarble", "NASA Black Marble (noite)", false]]
+    : [["esri", "Esri (alta resolução)", true], ["blackmarble", "NASA Black Marble (noite)", true], ["bing", "Bing (ion)", hasIon]];
   let base: BaseImagery = OFFLINE ? "natural" : "esri";
   const bases = $("bases");
   const renderBases = () => {

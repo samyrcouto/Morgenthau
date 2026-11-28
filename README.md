@@ -24,7 +24,7 @@ Ele ativa o **relevo 3D mundial** e a imagem Bing.
 | Área | Implementação |
 | --- | --- |
 | Motor do globo | [CesiumJS](https://cesium.com/platform/cesiumjs/) 1.147: WGS84 1:1, precisão dupla, ladrilhos sob demanda |
-| Imagens | Esri World Imagery (até ~0,5 m/pixel), NASA Blue Marble, Bing (com token) |
+| Imagens | Esri World Imagery (até ~0,5 m/pixel), NASA Black Marble (a Terra inteira à noite), Bing (com token) |
 | Dia e noite | Iluminação pela posição real do Sol, atmosfera dinâmica e luzes das cidades (NASA Black Marble) |
 | Sol e Lua | Efemérides Simon 1994. O painel mostra o ponto subsolar, a fase e a distância da Lua |
 | Tempo | Relógio e linha do tempo: tempo real, acelerado ou ao contrário |
@@ -69,5 +69,5 @@ scripts/
   As áreas disputadas seguem a referência do Departamento de Estado dos EUA usada pelo CGAZ.
 - **Esri World Imagery**: o uso sem chave é para desenvolvimento e uso não comercial.
   Para publicar o jogo comercialmente, use uma conta ArcGIS ou outra fonte de imagens.
-- **NASA GIBS** (Blue Marble e Black Marble): domínio público.
+- **NASA GIBS** (Black Marble): domínio público.
 - **Banco Mundial**: CC BY 4.0.
