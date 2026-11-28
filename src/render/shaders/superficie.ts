@@ -258,7 +258,23 @@ void main() {
     vec3 t = albedo;
     if (modo == 2) t = corHipso(h);
     else if (modo == 3) {
-      int k = int(texelFetch(uMensalB, ivec3(ivec2(uv * vec2(textureSize(uMensalB, 0).xy)), 0), 0).b * 255.0 + 0.5);
+      // classe com maior peso bilinear entre os 4 texels vizinhos: bordas suaves sem misturar classes
+      ivec2 ks = textureSize(uMensalB, 0).xy;
+      vec2 pk = uv * vec2(ks) - 0.5;
+      ivec2 k0 = ivec2(floor(pk));
+      vec2 fk = fract(pk);
+      int kc[4]; float kw[4] = float[4]((1.0 - fk.x) * (1.0 - fk.y), fk.x * (1.0 - fk.y), (1.0 - fk.x) * fk.y, fk.x * fk.y);
+      for (int q = 0; q < 4; q++) {
+        ivec2 o = k0 + ivec2(q & 1, q >> 1);
+        o.x = (o.x % ks.x + ks.x) % ks.x; o.y = clamp(o.y, 0, ks.y - 1);
+        kc[q] = int(texelFetch(uMensalB, ivec3(o, 0), 0).b * 255.0 + 0.5);
+      }
+      int k = kc[0]; float melhor = -1.0;
+      for (int q = 0; q < 4; q++) {
+        float w = 0.0;
+        for (int r = 0; r < 4; r++) w += kc[r] == kc[q] ? kw[r] : 0.0;
+        if (w > melhor) { melhor = w; k = kc[q]; }
+      }
       t = terra > 0.5 && k > 0 ? corKoppen(k) : corAgua * 0.8;
     }
     else if (modo == 4) t = terra > 0.5 ? corTemperatura(tAr) : mix(corAgua, vec3(0.3), 0.5);

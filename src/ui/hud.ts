@@ -87,7 +87,9 @@ export class Hud {
     else h = `<p class="desc">${esc(L.texto)}</p>`;
     $("lLegenda").innerHTML = h;
     const ids = [...new Set(m.arquivos.flatMap((a) => this.mundo.fontes.arquivos[a]?.fontes ?? []))];
-    $("lFonte").innerHTML = ids.length ? "Fonte: " + ids.map((i) => esc(this.api.fonte(i)?.org ? `${this.api.fonte(i)!.nome} (${this.api.fonte(i)!.org})` : this.api.fonte(i)?.nome ?? i)).join(" · ") : "";
+    // nome curto (até o primeiro parêntese, vírgula ou dois-pontos); a citação completa fica na ajuda (H)
+    const curto = (i: string) => (this.api.fonte(i)?.nome ?? i).split(/[(,]/)[0].trim();
+    $("lFonte").innerHTML = ids.length ? `Fontes: ${ids.map((i) => esc(curto(i))).join(" · ")} <span style="opacity:.7">· detalhes em <kbd>H</kbd></span>` : "";
   }
 
   atualizarRelogio() {

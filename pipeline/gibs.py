@@ -348,11 +348,11 @@ def linhas_de_ladrilho(lacunas: np.ndarray, nivel: int) -> list[int]:
 
 
 def media_anos(camada: str, entradas, lut, nivel: int, mes: int, est: cg.Estatistica,
-               datas: list, linhas: list[int] | None = None) -> np.ndarray:
-    """Média (peso igual por ano) das médias mensais por célula de 1440×720 nos ANOS_SST."""
+               datas: list, linhas: list[int] | None = None, dia: int = 1) -> np.ndarray:
+    """Média (peso igual por ano) das médias por célula de 1440×720 nos ANOS_SST (data ano-mês-dia)."""
     anuais = []
     for ano in ANOS_SST:
-        data = dt.date(ano, mes, 1)
+        data = dt.date(ano, mes, dia)
         if not cg.data_disponivel(camada, data):
             continue
         mos = cg.mosaico_ordinais(camada, data.isoformat(), nivel, entradas, est, linhas=linhas)
@@ -370,11 +370,13 @@ def media_anos(camada: str, entradas, lut, nivel: int, mes: int, est: cg.Estatis
 def gerar_sst(masc: dict, rel: dict) -> np.ndarray:
     entradas = cg.carregar_colormap("MODIS_Sea_Surface_Temperature")
     lut = lut_valores(entradas, lambda e: None if e.nodata else cg.centro(e.valor, SST_MIN_FISICO, SST_MAX_FISICO))
-    est_d, est_n = cg.Estatistica(), cg.Estatistica()
+    ent_mur = cg.carregar_colormap("GHRSST_Sea_Surface_Temperature")
+    lut_mur = lut_valores(ent_mur, lambda e: None if e.nodata else cg.centro(e.valor, SST_MIN_FISICO, SST_MAX_FISICO))
+    est_d, est_n, est_m = cg.Estatistica(), cg.Estatistica(), cg.Estatistica()
     nivel = NIVEL["sst"]
     agua = ~masc["terra_1440"]
-    meses, datas_d, datas_n = [], [], []
-    n_noite = 0
+    meses, datas_d, datas_n, datas_m = [], [], [], []
+    n_noite = n_mur = 0
     for m in range(1, 13):
         log(f"sst: mês {m:02d} (dia, {ANOS_SST[0]}–{ANOS_SST[-1]})")
         v = media_anos(CAMADA["sst_dia"], entradas, lut, nivel, m, est_d, datas_d)
@@ -388,10 +390,23 @@ def gerar_sst(masc: dict, rel: dict) -> np.ndarray:
             usar = lacunas & ~np.isnan(vn)
             v[usar] = vn[usar]
             n_noite += int(usar.sum())
+        lacunas = agua & np.isnan(v)
+        if lacunas.any():
+            # Mares cobertos de gelo: o MODIS não mede SST sob o gelo. A análise L4 do GHRSST MUR
+            # (sem lacunas; sob o gelo, perto do congelamento) no dia DIA_GELO dos mesmos anos fecha o buraco.
+            # Vizinho mais próximo levaria a água quente do Atlântico para baixo do gelo do Ártico.
+            linhas = linhas_de_ladrilho(lacunas, nivel)
+            log(f"sst: mês {m:02d} MUR L4 nas linhas de ladrilho {linhas}")
+            vm = media_anos(CAMADA["mur_sst"], ent_mur, lut_mur, nivel, m, est_m, datas_m, linhas=linhas,
+                            dia=DIA_GELO)
+            usar = lacunas & ~np.isnan(vm)
+            v[usar] = vm[usar]
+            n_mur += int(usar.sum())
         meses.append(v)
     pilha = np.stack(meses)
     cont = Contador()
     cont.add("noturno_no_lugar_do_diurno", n_noite)
+    cont.add("mur_l4_no_lugar_do_modis", n_mur)
     pilha = preencher_lacunas(pilha, agua, cont, raio_local=None, temporal=False)
     saida = []
     for m in range(12):
@@ -399,11 +414,13 @@ def gerar_sst(masc: dict, rel: dict) -> np.ndarray:
         b[~agua] = 255
         saida.append(b)
     resumo = cont.resumo()
-    rel["sst"] = {"camada": CAMADA["sst_dia"], "camada_lacunas": CAMADA["sst_noite"],
-                  "datas": sorted(set(datas_d)), "datas_noturnas": sorted(set(datas_n)), "nivel": nivel,
+    rel["sst"] = {"camada": CAMADA["sst_dia"], "camadas_lacunas": [CAMADA["sst_noite"], CAMADA["mur_sst"]],
+                  "datas": sorted(set(datas_d)), "datas_noturnas": sorted(set(datas_n)),
+                  "datas_mur": sorted(set(datas_m)), "nivel": nivel,
                   "pct_cor_inexata": round(est_d.pct_inexato(), 6),
                   "pct_cor_inexata_noturno": round(est_n.pct_inexato(), 6),
-                  "ladrilhos_ausentes": est_d.ladrilhos_ausentes + est_n.ladrilhos_ausentes,
+                  "pct_cor_inexata_mur": round(est_m.pct_inexato(), 6),
+                  "ladrilhos_ausentes": est_d.ladrilhos_ausentes + est_n.ladrilhos_ausentes + est_m.ladrilhos_ausentes,
                   "preenchimento_pct_celulas_agua": resumo,
                   "meses_sem_algum_ano": {f"{m:02d}": [a for a in ANOS_SST if not cg.data_disponivel(
                       CAMADA["sst_dia"], dt.date(a, m, 1))] for m in range(1, 13)}}
@@ -697,15 +714,17 @@ def escrever_fontes(rel: dict) -> None:
                 f"pixel, depois vizinho mais próximo. Células preenchidas: {r('neve', 'preenchimento_pct_celulas_terra', {})}."),
         },
         ARQ["sst"]: {
-            "fontes": ["modis_terra_sst_9km", "modis_mcd12q1", "nasa_gibs"],
-            "datas": r("sst", "datas", []) + r("sst", "datas_noturnas", []),
+            "fontes": ["modis_terra_sst_9km", "ghrsst_mur", "modis_mcd12q1", "nasa_gibs"],
+            "datas": sorted(set(r("sst", "datas", []) + r("sst", "datas_noturnas", []) + r("sst", "datas_mur", []))),
             "processo": (
                 f"GIBS {CAMADA['sst_dia']} (diurno, 9 km), média mensal de {ANOS_SST[0]}–{ANOS_SST[-1]} "
                 "(peso igual por ano; a série Terra não tem jan e jun de 2023), nível "
                 f"{NIVEL['sst']} (0,07°); paleta MODIS_Sea_Surface_Temperature invertida para o centro de cada faixa "
                 f"de 0,15 °C (faixas abertas: [−∞,0) → {(SST_MIN_FISICO + 0) / 2:g} °C, [32,+∞) → "
                 f"{(32 + SST_MAX_FISICO) / 2:g} °C); média por célula de 0,25°. Onde nenhum ano tem dado diurno, "
-                f"usa {CAMADA['sst_noite']} (mesmos anos); o resto por vizinho mais próximo. Terra (≥ 50 % de terra "
+                f"usa {CAMADA['sst_noite']} (mesmos anos); sob o gelo marinho (sem SST do MODIS), a análise L4 "
+                f"{CAMADA['mur_sst']} do dia {DIA_GELO} do mês nos mesmos anos (mesma paleta); o resto por vizinho "
+                f"mais próximo. Terra (≥ 50 % de terra "
                 f"IGBP) = 255. sst_C = b/6 − 2. Células preenchidas (% de água × meses): "
                 f"{r('sst', 'preenchimento_pct_celulas_agua', {})}."),
         },
