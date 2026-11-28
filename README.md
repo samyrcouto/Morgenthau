@@ -13,6 +13,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm test           # testes de exatidão das fronteiras e geodésia
 npm run build      # gera dist/ (site estático)
+npm run build:preview  # gera dist-preview/: versão autocontida, que roda sem acesso à internet
 ```
 
 Opcional: copie `.env.example` para `.env` e preencha `VITE_CESIUM_ION_TOKEN`. O token é gratuito em <https://ion.cesium.com/tokens>.

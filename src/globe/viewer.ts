@@ -1,8 +1,12 @@
 // Criação do globo: elipsoide WGS84 1:1, imagens de satélite, luzes noturnas,
 // iluminação solar real, Sol e Lua nas posições de efeméride (Cesium).
 import * as Cesium from "cesium";
+import { astro } from "./astro";
 
-export type BaseImagery = "esri" | "nasa" | "bing";
+export type BaseImagery = "esri" | "nasa" | "bing" | "natural";
+
+/** Build autocontido (preview): nada é buscado fora do próprio site. */
+export const OFFLINE = import.meta.env.VITE_OFFLINE === "1";
 
 const ION_TOKEN = (import.meta.env.VITE_CESIUM_ION_TOKEN as string | undefined)?.trim() || "";
 export const hasIon = !!ION_TOKEN;
@@ -22,6 +26,13 @@ function nasaBlueMarble() {
     credit: new Cesium.Credit("Imagens: NASA Blue Marble (GIBS)"),
   });
 }
+function naturalEarthII() {
+  // imagens Natural Earth II que vêm junto com o Cesium (funcionam sem internet)
+  return Cesium.ImageryLayer.fromProviderAsync(
+    Cesium.TileMapServiceImageryProvider.fromUrl(Cesium.buildModuleUrl("Assets/Textures/NaturalEarthII")),
+    {},
+  );
+}
 function nasaBlackMarble() {
   return new Cesium.UrlTemplateImageryProvider({
     url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
@@ -40,7 +51,7 @@ export interface Globe {
 
 export function createGlobe(container: HTMLElement): Globe {
   const viewer = new Cesium.Viewer(container, {
-    baseLayer: new Cesium.ImageryLayer(esri(), {}),
+    baseLayer: OFFLINE ? naturalEarthII() : new Cesium.ImageryLayer(esri(), {}),
     baseLayerPicker: false,
     geocoder: false,
     homeButton: true,
@@ -62,6 +73,11 @@ export function createGlobe(container: HTMLElement): Globe {
   globe.dynamicAtmosphereLighting = true;
   globe.dynamicAtmosphereLightingFromSun = true;
   globe.showGroundAtmosphere = true;
+  // dia e noite reais vistos do espaço; perto do solo (< 6 000 km) tudo fica iluminado para enxergar o terreno
+  globe.lightingFadeOutDistance = 6e6;
+  globe.lightingFadeInDistance = 1.2e7;
+  globe.nightFadeOutDistance = 6e6;
+  globe.nightFadeInDistance = 1.2e7;
   globe.maximumScreenSpaceError = 1.5; // mais nitidez nas imagens
   globe.tileCacheSize = 400;
   if (scene.skyAtmosphere) scene.skyAtmosphere.show = true;
@@ -78,8 +94,14 @@ export function createGlobe(container: HTMLElement): Globe {
   const start = Cesium.JulianDate.addDays(clock.currentTime, -1, new Cesium.JulianDate());
   viewer.timeline.zoomTo(start, Cesium.JulianDate.addDays(clock.currentTime, 2, new Cesium.JulianDate()));
 
-  // vista inicial: Atlântico Sul, a 22 000 km
-  viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(-35, -10, 2.2e7) });
+  // vista inicial: o lado iluminado da Terra (sobre o ponto subsolar, puxado para os continentes), a 22 000 km
+  const sub = astro(clock.currentTime).subsolar;
+  viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(sub.lon, Math.max(-10, Math.min(25, sub.lat + 20)), 2.2e7) });
+  viewer.homeButton.viewModel.command.beforeExecute.addEventListener((e) => {
+    e.cancel = true;
+    const s = astro(clock.currentTime).subsolar;
+    viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(s.lon, Math.max(-10, Math.min(25, s.lat + 20)), 2.2e7) });
+  });
 
   // luzes das cidades: aparecem só no lado noturno
   let night: Cesium.ImageryLayer | null = null;
@@ -92,13 +114,14 @@ export function createGlobe(container: HTMLElement): Globe {
       night = null;
     }
   }
-  setNightLights(true);
+  if (!OFFLINE) setNightLights(true);
 
   function setBase(b: BaseImagery) {
     const layers = viewer.imageryLayers;
     const old = layers.get(0);
     let layer: Cesium.ImageryLayer;
-    if (b === "bing" && hasIon) layer = Cesium.ImageryLayer.fromProviderAsync(Cesium.IonImageryProvider.fromAssetId(2), {});
+    if (b === "natural") layer = naturalEarthII();
+    else if (b === "bing" && hasIon) layer = Cesium.ImageryLayer.fromProviderAsync(Cesium.IonImageryProvider.fromAssetId(2), {});
     else layer = new Cesium.ImageryLayer(b === "nasa" ? nasaBlueMarble() : esri(), {});
     layers.add(layer, 0);
     layers.remove(old, true);

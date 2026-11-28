@@ -1,24 +1,31 @@
 import { defineConfig, type UserConfig } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
-import { readFileSync } from "node:fs";
 
-// CesiumJS precisa servir Workers, Assets, Widgets e ThirdParty como arquivos estáticos.
-// Modo "cdn" (npm run build:cdn): esses arquivos vêm do jsDelivr em vez de dist/ (build menor).
+// CesiumJS precisa servir Workers e Assets como arquivos estáticos.
+// Modo "offline" (npm run build:preview): build autocontido, sem nenhum acesso à internet
+// (só o subconjunto do Cesium que o globo usa e as imagens Natural Earth II que vêm com ele).
+// É o build do preview publicado em páginas que bloqueiam sites externos.
 const cesium = "node_modules/cesium/Build/Cesium";
-const version = JSON.parse(readFileSync("node_modules/cesium/package.json", "utf8")).version as string;
+const FULL = ["Workers", "Assets", "Widgets", "ThirdParty"];
+const OFFLINE = [
+  "Workers",
+  "Assets/IAU2006_XYS",
+  "Assets/Images",
+  "Assets/approximateTerrainHeights.json",
+  "Assets/Textures/NaturalEarthII",
+  "Assets/Textures/SkyBox",
+  "Assets/Textures/moonSmall.jpg",
+];
 
 export default defineConfig(({ mode }) => ({
   base: "./", // caminhos relativos: funciona no GitHub Pages e em qualquer subpasta
   plugins: [
-    mode === "cdn"
-      ? {
-          name: "cesium-cdn",
-          transformIndexHtml: (html: string) =>
-            html.replace("<script>", `<script>window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@${version}/Build/Cesium/";</script>\n  <script>`),
-        }
-      : viteStaticCopy({
-          targets: ["Workers", "Assets", "Widgets", "ThirdParty"].map((d) => ({ src: `${cesium}/${d}`, dest: "cesium" })),
-        }),
+    viteStaticCopy({
+      targets: (mode === "offline" ? OFFLINE : FULL).map((p) => ({
+        src: `${cesium}/${p}`,
+        dest: `cesium/${p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : ""}`.replace(/\/$/, ""),
+      })),
+    }),
   ],
   build: { chunkSizeWarningLimit: 6000, target: "es2022" },
   test: { environment: "node" },

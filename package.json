@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:cdn": "tsc --noEmit && vite build --mode cdn --outDir dist-cdn",
+    "build:preview": "tsc --noEmit && vite build --mode offline --outDir dist-preview && node scripts/pack-hd.mjs dist-preview 2",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

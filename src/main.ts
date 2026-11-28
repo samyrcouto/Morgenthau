@@ -5,7 +5,7 @@ import type { Topology } from "topojson-specification";
 import { buildCountryDB, type Country, type CountryDB } from "./geo/countries";
 import { HDBorders } from "./geo/hd";
 import { linkGroups, type Located } from "./geo/link";
-import { createGlobe, hasIon, type BaseImagery } from "./globe/viewer";
+import { createGlobe, hasIon, OFFLINE, type BaseImagery } from "./globe/viewer";
 import { VectorOverlay } from "./globe/overlay";
 import { astro } from "./globe/astro";
 import { INDICATORS, wbCountry, wbIndicator } from "./data/worldbank";
@@ -56,11 +56,21 @@ function start(db: CountryDB) {
 
   // ---------------- fronteiras de alta resolução (carregadas por ladrilho) ----------------
   let link: ReturnType<typeof linkGroups> | null = null;
-  HDBorders.open(async (f) => {
+  const getJSON = async (f: string) => {
     const r = await fetch(new URL(`./data/hd/${f}`, document.baseURI));
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
-  }).then((hd) => {
+  };
+  // no preview os ladrilhos vêm agrupados em blocos N×N (scripts/pack-hd.mjs)
+  const PACK = Number(import.meta.env.VITE_HD_PACK || 0), packs = new Map<string, Promise<Record<string, unknown>>>();
+  const loadHD = (f: string): Promise<unknown> => {
+    const m = /^c_(\d+)_(\d+)\.json$/.exec(f);
+    if (!PACK || !m) return getJSON(f);
+    const k = `p_${Math.floor(+m[1] / PACK)}_${Math.floor(+m[2] / PACK)}.json`;
+    if (!packs.has(k)) packs.set(k, getJSON(k).catch((e) => { packs.delete(k); throw e; }));
+    return packs.get(k)!.then((p) => p[f]);
+  };
+  HDBorders.open(loadHD).then((hd) => {
     link = linkGroups(db, hd);
     overlay.setHD(link);
     Object.assign((window as unknown as { morgenthau: object }).morgenthau, { link });
@@ -129,6 +139,12 @@ function start(db: CountryDB) {
     };
     draw();
     if (!c.iso3) return;
+    if (OFFLINE) { // o preview não acessa a internet: indicadores só na versão completa
+      meta.forEach((m) => (m[1] = '<span class="mut">—</span>'));
+      vals.fill('<span class="mut">versão completa</span>');
+      draw();
+      return;
+    }
     wbCountry(c.iso3).then((info) => {
       if (info) {
         meta[0][1] = esc(info.capitalCity); meta[1][1] = esc(info.region); meta[2][1] = esc(info.incomeLevel);
@@ -246,11 +262,13 @@ function start(db: CountryDB) {
   renderSpeeds();
 
   // ---------------- imagem base ----------------
-  const BASES: [BaseImagery, string, boolean][] = [["esri", "Esri (alta resolução)", true], ["nasa", "NASA Blue Marble", true], ["bing", "Bing (ion)", hasIon]];
-  let base: BaseImagery = "esri";
+  const BASES: [BaseImagery, string, boolean][] = OFFLINE
+    ? [["natural", "Natural Earth II", true], ["esri", "Esri (alta resolução)", false], ["nasa", "NASA Blue Marble", false]]
+    : [["esri", "Esri (alta resolução)", true], ["nasa", "NASA Blue Marble", true], ["bing", "Bing (ion)", hasIon]];
+  let base: BaseImagery = OFFLINE ? "natural" : "esri";
   const bases = $("bases");
   const renderBases = () => {
-    bases.innerHTML = BASES.map(([k, l, ok]) => `<button data-k="${k}" class="${k === base ? "on" : ""}" ${ok ? "" : 'disabled title="Requer token do Cesium ion"'}>${l}</button>`).join("");
+    bases.innerHTML = BASES.map(([k, l, ok]) => `<button data-k="${k}" class="${k === base ? "on" : ""}" ${ok ? "" : `disabled title="${OFFLINE ? "Só na versão completa (o preview não acessa a internet)" : "Requer token do Cesium ion"}"`}>${l}</button>`).join("");
   };
   bases.addEventListener("click", (e) => {
     const b = (e.target as HTMLButtonElement).closest("button");
@@ -271,7 +289,8 @@ function start(db: CountryDB) {
   toggle("tPolitical", false, (v) => overlay.set({ political: v }));
   toggle("tGrid", false, (v) => overlay.set({ graticule: v }));
   toggle("tLabels", true, (v) => (labels.show = v));
-  toggle("tNight", true, (v) => g.setNightLights(v));
+  const tNight = toggle("tNight", !OFFLINE, (v) => g.setNightLights(v));
+  if (OFFLINE) { tNight.disabled = true; tNight.title = "Só na versão completa (o preview não acessa a internet)"; }
   toggle("tInertial", false, (v) => g.setInertial(v));
   const tTerrain = toggle("tTerrain", false, (v) => g.setTerrain(v));
   if (!hasIon) { tTerrain.disabled = true; tTerrain.title = "Defina VITE_CESIUM_ION_TOKEN no .env para ativar o relevo mundial"; }
