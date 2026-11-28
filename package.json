@@ -1,0 +1,31 @@
+{
+  "name": "morgenthau",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Morgenthau — jogo de estratégia geopolítica. Fase 1: simulação da Terra 1:1 (WGS84).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:cdn": "tsc --noEmit && vite build --mode cdn --outDir dist-cdn",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "data:countries": "node scripts/build-countries.mjs",
+    "data:hd": "node scripts/build-hd.mjs"
+  },
+  "dependencies": {
+    "cesium": "1.147.0",
+    "polylabel": "2.0.1",
+    "topojson-client": "3.1.0"
+  },
+  "devDependencies": {
+    "@types/geojson": "7946.0.14",
+    "@types/topojson-client": "3.1.5",
+    "mapshaper": "0.6.102",
+    "typescript": "5.6.3",
+    "vite": "6.0.7",
+    "vite-plugin-static-copy": "2.2.0",
+    "vitest": "2.1.8"
+  }
+}

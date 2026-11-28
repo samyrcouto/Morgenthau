@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#02040a" />
+  <meta name="description" content="Morgenthau — Fase 1: simulação da Terra 1:1 (WGS84) com fronteiras exatas, Sol e Lua reais." />
+  <title>Morgenthau — Terra 1:1</title>
+  <script>
+    // CesiumJS carrega Workers/Assets a partir desta pasta (copiada no build)
+    window.CESIUM_BASE_URL = window.CESIUM_BASE_URL || new URL("./cesium/", location.href).href;
+  </script>
+</head>
+<body>
+  <div id="globe"></div>
+
+  <div id="load"><i></i><div id="loadMsg">Carregando a Terra…</div></div>
+
+  <header id="brand">
+    <b>MORGENTHAU</b><span>Fase 1 · Terra 1:1 (WGS84)</span>
+  </header>
+
+  <aside id="side" class="card">
+    <div class="search">
+      <input id="q" class="in" placeholder="🔎 Buscar país…" autocomplete="off" aria-label="Buscar país" />
+      <ul id="sugg" role="listbox" hidden></ul>
+    </div>
+    <div id="status" class="mut"></div>
+    <div id="card"></div>
+  </aside>
+
+  <details id="panel" class="card" open>
+    <summary>Painel</summary>
+    <div class="body">
+      <div id="info"></div>
+
+      <h2>Tempo</h2>
+      <div class="row" id="speeds"></div>
+      <div class="row"><button id="now">Agora</button><button id="pause">⏸ Pausar</button></div>
+
+      <h2>Imagem de satélite</h2>
+      <div class="row" id="bases"></div>
+
+      <h2>Camadas</h2>
+      <div class="row">
+        <button id="tBorders" class="on">Fronteiras</button>
+        <button id="tCoasts">Litoral</button>
+        <button id="tPolitical">Mapa político</button>
+        <button id="tLabels" class="on">Nomes</button>
+        <button id="tGrid">Grade</button>
+        <button id="tNight" class="on">Luzes noturnas</button>
+        <button id="tTerrain" title="Requer token do Cesium ion">Relevo 3D</button>
+      </div>
+
+      <h2>Câmera e ferramentas</h2>
+      <div class="row">
+        <button id="tInertial" title="Câmera parada em relação às estrelas; a Terra gira por baixo">Referencial inercial</button>
+        <button id="tMeasure">📏 Medir distância</button>
+      </div>
+      <div id="measure" class="mut"></div>
+    </div>
+  </details>
+
+  <div id="tip"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
