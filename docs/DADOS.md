@@ -23,9 +23,9 @@ Tudo fica em `public/assets/`. O motor só lê estes arquivos; o pipeline só es
 | `vegetacao/cobertura.png` | 7200×3600, L | Classe IGBP 0–17 (0 = água, 255 = sem dado) | MODIS MCD12C1 (GIBS `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual`) |
 | `vegetacao/ndvi_mensal.png` | atlas, célula 1800×900, L | `ndvi = b / 250` (0..1; negativos → 0), 255 = água | MODIS Terra NDVI mensal (GIBS `MODIS_Terra_L3_NDVI_Monthly`) |
 | `vegetacao/neve_mensal.png` | atlas, célula 1440×720, L | % de cobertura de neve 0–100, 255 = sem dado/oceano | MODIS Terra (GIBS `MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct`) |
-| `clima/temperatura_mensal.png` | atlas, célula 1440×720, L | `t_C = b / 2 - 60`, 255 = oceano | WorldClim 2.1 `tavg` (normais 1970–2000), 10′ reamostrado |
-| `clima/chuva_mensal.png` | atlas, célula 1440×720, L | `p_mm = (b / 5)^2`, 255 = oceano | WorldClim 2.1 `prec` |
-| `clima/koppen.png` | 1440×720, L | Classe Köppen-Geiger 1–30 (tabela abaixo), 0 = oceano | Calculado das normais do WorldClim (regras de Beck et al., 2018) |
+| `clima/temperatura_mensal.png` | atlas, célula 1440×720, L | `t_C = b / 2 - 60`, 255 = oceano | Climatologia 2014–2023 do NASA GLDAS 2.1 (GIBS), MERRA-2 onde o GLDAS não cobre (Antártida) |
+| `clima/chuva_mensal.png` | atlas, célula 1440×720, L | `p_mm = (b / 5)^2`, 255 = oceano | GLDAS 2.1; nos meses muito secos, refinado com a chuva corrigida do MERRA-2 |
+| `clima/koppen.png` | 1440×720, L | Classe Köppen-Geiger 1–30 (tabela abaixo), 0 = oceano | Calculado da climatologia acima (regras de Beck et al., 2018) |
 | `oceano/temperatura_mensal.png` | atlas, célula 1440×720, L | `sst_C = b / 6 - 2`, 255 = terra | MODIS Terra SST 9 km mensal (GIBS `MODIS_Terra_L3_SST_Thermal_9km_Day_Monthly`) |
 | `oceano/gelo_mensal.png` | atlas, célula 1440×720, L | Concentração de gelo marinho 0–100 %, 255 = terra | GIBS `GHRSST_L4_MUR_Sea_Ice_Concentration` (dia 15 de cada mês) |
 | `atmosfera/nuvens_mensal.png` | atlas, célula 1440×720, L | Fração de nuvens 0–250 (= 0–100 %) | MODIS Terra cloud fraction (GIBS), média de vários dias por mês |

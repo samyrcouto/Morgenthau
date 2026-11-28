@@ -26,7 +26,7 @@ Os dados reais são a **referência** que torna o mundo crível. A apresentaçã
 | --- | --- | --- |
 | Planeta (render) | Esfera com relevo deslocado e exagero ajustável; shaders próprios | M1 |
 | Atmosfera | Espalhamento Rayleigh e Mie (céu azul, pôr do sol laranja, halo), névoa | M1 |
-| Clima real | Normais mensais do WorldClim (temperatura e chuva) e classes de Köppen calculadas delas | M1 |
+| Clima real | Climatologia mensal 2014–2023 da NASA (GLDAS e MERRA-2) e classes de Köppen calculadas dela | M1 |
 | Nuvens | Cobertura de nuvens real por mês (MODIS) e ruído animado para a forma | M1 |
 | Oceano | Cor pela profundidade real (ETOPO), temperatura da superfície por mês (MODIS), gelo marinho, brilho do Sol e ondas | M1 |
 | Relevo | ETOPO 2022 (terra e fundo do mar), sombreamento e altitude | M1 |
