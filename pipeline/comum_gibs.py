@@ -529,6 +529,34 @@ def preencher_vizinho(valores: np.ndarray, dominio: np.ndarray, raio_max: float 
     return saida
 
 
+def componente_oceanica(agua: np.ndarray) -> np.ndarray:
+    """Células de água ligadas ao oceano mundial (maior componente conexa, 8-vizinhança,
+    com a longitude dando a volta). O resto são lagos e mares interiores."""
+    rotulos, n = ndimage.label(agua, structure=np.ones((3, 3), dtype=bool))
+    if n == 0:
+        return np.zeros_like(agua)
+    pai = np.arange(n + 1)
+
+    def raiz(a):
+        while pai[a] != a:
+            pai[a] = pai[pai[a]]
+            a = pai[a]
+        return a
+
+    h = agua.shape[0]
+    for y in range(h):
+        for dy in (-1, 0, 1):
+            y2 = y + dy
+            if 0 <= y2 < h and rotulos[y, -1] and rotulos[y2, 0]:
+                ra, rb = raiz(rotulos[y, -1]), raiz(rotulos[y2, 0])
+                if ra != rb:
+                    pai[ra] = rb
+    raizes = np.array([raiz(i) for i in range(n + 1)])
+    comp = raizes[rotulos]
+    tamanhos = np.bincount(comp[agua].ravel())
+    return agua & (comp == int(tamanhos.argmax()))
+
+
 def preencher_temporal(pilha: np.ndarray, dominio: np.ndarray) -> np.ndarray:
     """Para pilhas mensais (12, h, w): preenche cada lacuna com o mês mais próximo (cíclico) que
     tem dado no mesmo pixel; empate entre o mês anterior e o seguinte → média dos dois."""

@@ -53,6 +53,10 @@ ANO_LUZES = 2016               # Black Marble mais recente no GIBS (2012 e 2016)
 # [-INF, 0) usa o ponto de congelamento da água do mar (−1,9 °C) e [32, +INF) usa 35 °C.
 SST_MIN_FISICO = -1.9
 SST_MAX_FISICO = 35.0
+# Sob o gelo marinho o MODIS e o MUR do GIBS não dão SST; a água em contato com o gelo fica no ponto de
+# congelamento (−1,8 °C, mesma convenção do OISST da NOAA). Limiar de gelo: 15 % (borda do gelo usual).
+SST_CONGELAMENTO = -1.8
+GELO_LIMIAR = 15.0
 
 CAMADA = {
     "cobertura": "MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual",
@@ -404,9 +408,17 @@ def gerar_sst(masc: dict, rel: dict) -> np.ndarray:
             n_mur += int(usar.sum())
         meses.append(v)
     pilha = np.stack(meses)
+    # Sob o gelo marinho (≥ 15 %, MUR do mesmo mês de ANO) a água fica no ponto de congelamento.
+    gelo = calcular_gelo(masc, {})
+    n_cong = 0
+    for m in range(12):
+        sob_gelo = agua & np.isnan(pilha[m]) & (np.nan_to_num(gelo[m]) >= GELO_LIMIAR)
+        pilha[m][sob_gelo] = SST_CONGELAMENTO
+        n_cong += int(sob_gelo.sum())
     cont = Contador()
     cont.add("noturno_no_lugar_do_diurno", n_noite)
     cont.add("mur_l4_no_lugar_do_modis", n_mur)
+    cont.add("congelamento_sob_gelo", n_cong)
     pilha = preencher_lacunas(pilha, agua, cont, raio_local=None, temporal=False)
     saida = []
     for m in range(12):
@@ -431,22 +443,33 @@ def gerar_sst(masc: dict, rel: dict) -> np.ndarray:
 # Gelo marinho (GHRSST MUR, dia 15)
 # ---------------------------------------------------------------------------
 
-def gerar_gelo(masc: dict, rel: dict) -> np.ndarray:
+_GELO: dict = {}
+
+
+def calcular_gelo(masc: dict, rel: dict) -> np.ndarray:
+    """Concentração de gelo marinho (%) por célula de 1440×720 em cada mês (NaN em terra)."""
+    if "pilha" in _GELO:
+        rel["gelo"] = _GELO["rel"]
+        return _GELO["pilha"]
     camada = CAMADA["gelo"]
     nivel = NIVEL["gelo"]
     entradas = cg.carregar_colormap("GHRSST_Sea_Ice_Concentration")
     lut = lut_valores(entradas, lambda e: None if e.nodata else cg.centro(e.valor))
     est = cg.Estatistica()
-    # Máscara de água do próprio MUR: onde a análise de SST do MUR tem valor.
-    # O MUR só grava gelo onde há gelo; água do MUR sem gelo = 0 %.
+    # Água do próprio MUR. O MUR só grava gelo onde há gelo, e o GIBS esconde a SST do MUR sob o gelo:
+    # água = SST do MUR com valor em 15/fev ou 15/set (mínimos de gelo no sul e no norte) ou gelo com valor na data.
+    # Água do MUR sem gelo = 0 %.
     ent_sst = cg.carregar_colormap("GHRSST_Sea_Surface_Temperature")
     nd_sst = [i for i, e in enumerate(ent_sst) if e.nodata]
-    data_masc = dt.date(ANO, 1, DIA_GELO)
-    log(f"gelo: máscara de água do MUR ({CAMADA['mur_sst']} {data_masc})")
+    datas_masc = [dt.date(ANO, 2, DIA_GELO), dt.date(ANO, 9, DIA_GELO)]
     est_m = cg.Estatistica()
-    mos_sst = cg.mosaico_ordinais(CAMADA["mur_sst"], data_masc.isoformat(), nivel, ent_sst, est_m)
-    agua_mur = ~np.isin(mos_sst, nd_sst)
-    del mos_sst
+    agua_mur = None
+    for d in datas_masc:
+        log(f"gelo: máscara de água do MUR ({CAMADA['mur_sst']} {d})")
+        mos_sst = cg.mosaico_ordinais(CAMADA["mur_sst"], d.isoformat(), nivel, ent_sst, est_m)
+        am = ~np.isin(mos_sst, nd_sst)
+        agua_mur = am if agua_mur is None else (agua_mur | am)
+        del mos_sst
     agua = ~masc["terra_1440"]
     meses, datas = [], []
     for m in range(1, 13):
@@ -468,28 +491,50 @@ def gerar_gelo(masc: dict, rel: dict) -> np.ndarray:
         datas.append(data.isoformat())
     pilha = np.stack(meses)
     cont = Contador()
-    # Células de água do jogo sem água do MUR (litoral, plataformas de gelo, lagos):
-    # vizinho mais próximo até 3 células; mais longe (lagos interiores) = 0 % de gelo marinho.
+    # Células de água do jogo (IGBP) sem nenhuma amostra de água do MUR no mês:
+    #  1. vizinho mais próximo até 3 células (diferença entre as linhas de costa);
+    #  2. ligadas ao oceano e sem água do MUR em nenhum mês = plataformas de gelo da Antártida
+    #     (água no IGBP/MOD44W, terra no MUR) → 100 %, cobertas de gelo o ano todo;
+    #  3. ligadas ao oceano (falhas do campo de gelo do MUR) → vizinho mais próximo sem limite;
+    #  4. lagos interiores (não ligados ao oceano): o MUR não tem gelo de lago → 0 % de gelo marinho.
     cont.dominio = int(agua.sum()) * 12
     cont.add("sem_agua_no_mur", sum(int((agua & np.isnan(p)).sum()) for p in pilha))
+    oceano = cg.componente_oceanica(agua)
+    nunca_mur = agua & np.all(np.isnan(pilha), axis=0)
     for m in range(12):
         antes = int((agua & np.isnan(pilha[m])).sum())
         pilha[m] = cg.preencher_vizinho(pilha[m], agua, raio_max=3)
         depois = int((agua & np.isnan(pilha[m])).sum())
         cont.add("vizinho_ate_3_celulas", antes - depois)
+        plataforma = nunca_mur & oceano & np.isnan(pilha[m])
+        pilha[m][plataforma] = 100.0
+        cont.add("plataforma_de_gelo_100", int(plataforma.sum()))
+        antes = int((agua & np.isnan(pilha[m])).sum())
+        pilha[m] = cg.preencher_vizinho(pilha[m], agua & oceano)
+        depois = int((agua & np.isnan(pilha[m])).sum())
+        cont.add("vizinho_sem_limite_oceano", antes - depois)
         cont.add("lago_interior_zero", depois)
         pilha[m][agua & np.isnan(pilha[m])] = 0.0
-    saida = []
-    for m in range(12):
-        b = np.clip(np.rint(np.nan_to_num(pilha[m])), 0, 100).astype(np.uint8)
-        b[~agua] = 255
-        saida.append(b)
-    rel["gelo"] = {"camada": camada, "camada_mascara": CAMADA["mur_sst"], "data_mascara": data_masc.isoformat(),
+        pilha[m][~agua] = np.nan
+    rel["gelo"] = {"camada": camada, "camada_mascara": CAMADA["mur_sst"],
+                   "datas_mascara": [d.isoformat() for d in datas_masc],
                    "datas": datas, "nivel": nivel,
                    "pct_cor_inexata": round(est.pct_inexato(), 6),
                    "pct_cor_inexata_mascara": round(est_m.pct_inexato(), 6),
                    "ladrilhos_ausentes": est.ladrilhos_ausentes + est_m.ladrilhos_ausentes,
                    "preenchimento_pct_celulas_agua": cont.resumo()}
+    _GELO["pilha"], _GELO["rel"] = pilha, rel["gelo"]
+    return pilha
+
+
+def gerar_gelo(masc: dict, rel: dict) -> np.ndarray:
+    pilha = calcular_gelo(masc, rel)
+    agua = ~masc["terra_1440"]
+    saida = []
+    for m in range(12):
+        b = np.clip(np.rint(np.nan_to_num(pilha[m])), 0, 100).astype(np.uint8)
+        b[~agua] = 255
+        saida.append(b)
     return cg.montar_atlas(saida)
 
 
@@ -723,8 +768,9 @@ def escrever_fontes(rel: dict) -> None:
                 f"de 0,15 °C (faixas abertas: [−∞,0) → {(SST_MIN_FISICO + 0) / 2:g} °C, [32,+∞) → "
                 f"{(32 + SST_MAX_FISICO) / 2:g} °C); média por célula de 0,25°. Onde nenhum ano tem dado diurno, "
                 f"usa {CAMADA['sst_noite']} (mesmos anos); sob o gelo marinho (sem SST do MODIS), a análise L4 "
-                f"{CAMADA['mur_sst']} do dia {DIA_GELO} do mês nos mesmos anos (mesma paleta); o resto por vizinho "
-                f"mais próximo. Terra (≥ 50 % de terra "
+                f"{CAMADA['mur_sst']} do dia {DIA_GELO} do mês nos mesmos anos (mesma paleta); onde ainda falta e o "
+                f"gelo marinho do mês ({ANO}, MUR) é ≥ {GELO_LIMIAR:g} %, ponto de congelamento {SST_CONGELAMENTO:g} °C "
+                f"(convenção do OISST); o resto por vizinho mais próximo. Terra (≥ 50 % de terra "
                 f"IGBP) = 255. sst_C = b/6 − 2. Células preenchidas (% de água × meses): "
                 f"{r('sst', 'preenchimento_pct_celulas_agua', {})}."),
         },
@@ -734,9 +780,12 @@ def escrever_fontes(rel: dict) -> None:
             "processo": (
                 f"GIBS {CAMADA['gelo']}, dia {DIA_GELO} de cada mês de {ANO}, nível {NIVEL['gelo']} (0,07°); paleta "
                 "GHRSST_Sea_Ice_Concentration invertida (centro de cada faixa de 1 %). O MUR só grava gelo onde há "
-                f"gelo: água do MUR (onde {CAMADA['mur_sst']} tem valor, {r('gelo', 'data_mascara', '')}) sem gelo = 0 %. "
-                "Média por célula de 0,25°. Água do jogo sem água do MUR: vizinho mais próximo até 3 células; "
-                "lagos interiores mais longe = 0 %. Terra (≥ 50 % de terra IGBP) = 255. "
+                f"gelo: água do MUR (onde {CAMADA['mur_sst']} tem valor em {', '.join(r('gelo', 'datas_mascara', []))}, "
+                "mínimos de gelo no sul e no norte, ou onde há gelo) sem gelo = 0 %. "
+                "Média por célula de 0,25°. Água do jogo sem água do MUR no mês: vizinho mais próximo até 3 células; "
+                "ligada ao oceano e sem água do MUR em nenhum mês (plataformas de gelo da Antártida, que o IGBP "
+                "marca como água e o MUR como terra) = 100 %; outras falhas no oceano por vizinho mais próximo; "
+                "lagos interiores = 0 % (o MUR não tem gelo de lago). Terra (≥ 50 % de terra IGBP) = 255. "
                 f"Células: {r('gelo', 'preenchimento_pct_celulas_agua', {})}."),
         },
         ARQ["nuvens"]: {
