@@ -2,6 +2,17 @@
 
 Jogo de estratégia geopolítica. **Fase 1: simulação da Terra em escala 1:1.**
 
+## 🌍 Ver o projeto (sem instalar nada)
+
+**[Abrir o preview →](https://claude.ai/artifact/DQqhBDG4rgSuHtPcueeVNt)**
+
+O preview é atualizado neste mesmo link a cada mudança no projeto.
+O link é privado: para outra pessoa abrir, use o botão "Compartilhar" da página.
+Ele roda sem acesso à internet, então usa o mapa Natural Earth II no lugar das fotos de satélite e não tem luzes noturnas nem dados do Banco Mundial.
+
+Versão completa, com fotos de satélite e dados: <https://samyrcouto.github.io/Morgenthau/>.
+Fica no ar depois de ativar **Settings → Pages → Source: GitHub Actions** neste repositório.
+
 O globo usa o elipsoide **WGS84** em tamanho real (raio equatorial 6 378 137 m, achatamento 1/298,257223563).
 Sol e Lua ficam nas posições reais das efemérides, e a Terra gira pelos modelos IAU 2006.
 As fronteiras são vetoriais e têm duas resoluções.

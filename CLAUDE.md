@@ -20,3 +20,11 @@ Jogo de estratégia geopolítica. Fase atual: **simulação da Terra 1:1** (ver 
   "Em que país estou" é um raio para leste: o primeiro cruzamento decide, sem carregar polígonos inteiros.
 - O desenho é uma `ImageryLayer` (`globe/overlay.ts`) rasterizada sob demanda.
   As linhas acompanham o relevo e não disputam profundidade com o globo.
+
+## Preview (obrigatório a cada mudança)
+- O README tem o link fixo do preview: <https://claude.ai/artifact/DQqhBDG4rgSuHtPcueeVNt>. Ele não muda.
+- Depois de cada mudança visível no projeto, rode `npm run build:preview` e republique `dist-preview/index.html`
+  nesse mesmo artifact (passando a URL acima), enviando os arquivos novos ou alterados de `dist-preview/`.
+  Os arquivos que não forem reenviados continuam publicados.
+- O preview bloqueia sites externos: tudo o que ele usa precisa estar dentro de `dist-preview/`.
+  Recursos da internet (imagens de satélite, Banco Mundial) ficam desativados no modo `offline`.
